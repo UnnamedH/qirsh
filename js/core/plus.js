@@ -62,3 +62,20 @@ export async function checkCode(code, publicKey, subtle) {
     return null;
   }
 }
+
+/**
+ * Checks a code against each trusted key in turn (the main one, then any others, such as a second device
+ * of the maker's), and gives the first match. Taking a key out of the list stops its codes working.
+ * @param {string} code
+ * @param {(JsonWebKey | null | undefined)[]} keys
+ * @param {SubtleCrypto} subtle
+ * @returns {Promise<{ name: string, date: string } | null>}
+ */
+export async function checkCodeAny(code, keys, subtle) {
+  for (const k of keys) {
+    if (!k) continue;
+    const info = await checkCode(code, k, subtle);
+    if (info) return info;
+  }
+  return null;
+}
