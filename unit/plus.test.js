@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { webcrypto } from 'node:crypto';
-import { CODE_PREFIX, checkCode, splitCode } from '../js/core/plus.js';
+import { CODE_PREFIX, checkCode, checkCodeAny, splitCode } from '../js/core/plus.js';
 
 const { subtle } = webcrypto;
 const ALG = { name: 'ECDSA', namedCurve: 'P-256' };
@@ -60,4 +60,16 @@ test('splitCode', () => {
   assert.deepEqual(splitCode('FRATA1-ab_c.d-e'), { payload: 'ab_c', sig: 'd-e' });
   assert.equal(splitCode('FRATA1-abc'), null);
   assert.equal(splitCode('frata1-a.b'), null);
+});
+
+test('a second trusted key works too, and taking it out revokes its codes', async () => {
+  const main = await keys();
+  const phone = await keys();
+  const stranger = await keys();
+  const code = await sign(phone.priv, { n: 'Rita', d: '2026-11-28' });
+  assert.equal((await checkCodeAny(code, [main.pub, phone.pub], subtle)).name, 'Rita');
+  assert.equal(await checkCodeAny(code, [main.pub], subtle), null, 'not trusted until it is listed');
+  assert.equal(await checkCodeAny(code, [main.pub, null, undefined, stranger.pub], subtle), null);
+  assert.ok(await checkCodeAny(await sign(main.priv, { n: 'Sam', d: '' }), [main.pub, phone.pub], subtle));
+  assert.equal(await checkCodeAny(code, [], subtle), null);
 });

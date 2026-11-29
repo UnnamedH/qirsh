@@ -1,9 +1,10 @@
 /* Frata Plus: whether this copy is unlocked, from the code saved with the data (checked offline). */
-import { UNLOCK_KEY } from './config.js';
-import { checkCode } from './core/plus.js';
+import { EXTRA_UNLOCK_KEYS, UNLOCK_KEY } from './config.js';
+import { checkCodeAny } from './core/plus.js';
 import { state } from './state.js';
 import { render } from './ui/render.js';
 
+const trusted = () => [UNLOCK_KEY, ...EXTRA_UNLOCK_KEYS];
 const subtle = () => (globalThis.crypto && globalThis.crypto.subtle) || null;
 
 /* Plus is only offered once there's a key to check codes with; until then its features are open. */
@@ -22,7 +23,7 @@ export function plusInfo() {
   if (code === known.code) return known.info;
   if (code !== pending) {
     pending = code;
-    checkCode(code, UNLOCK_KEY, subtle()).then((info) => {
+    checkCodeAny(code, trusted(), subtle()).then((info) => {
       known = { code, info };
       if (pending === code) pending = '';
       if (info) render();
@@ -40,7 +41,7 @@ export const hasPlus = () => !plusOffered() || !!plusInfo();
  */
 export async function tryUnlock(typed) {
   const code = String(typed || '').replace(/\s+/g, '');
-  const info = await checkCode(code, UNLOCK_KEY, subtle());
+  const info = await checkCodeAny(code, trusted(), subtle());
   if (!info) return null;
   known = { code, info };
   state.unlock = { code };

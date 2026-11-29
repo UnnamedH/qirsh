@@ -150,5 +150,15 @@ Then for each buyer:
 node scripts/unlock-codes.mjs code ~/frata-keys/frata-plus.private.jwk "Buyer's name"
 ```
 
+### Making codes on a phone
+
+`tools/code-maker.html` makes codes in a phone's browser, offline. It holds no key (you paste yours in each
+time, and a CSP stops anything leaving the page) and isn't published to frata.cc: `.assetsignore` leaves out
+`tools/`. Save the file on the phone and open it there, or open it from a https address you control; don't
+paste a private key into a page you don't. So the main key never leaves the computer, give the phone its own:
+the page's "Make a key for this phone" makes a pair, the private half goes in a password manager, and the
+public half is added to `EXTRA_UNLOCK_KEYS` in `js/config.js` and released. Codes from that key work only
+after that release, and removing it from the list stops every code made with it.
+
 The code is kept with the person's data, so backups and moving phones keep Plus. As the app's code is public,
 this keeps honest people honest: a code can be shared, but not forged.
