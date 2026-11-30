@@ -55,6 +55,7 @@ test('the manifest lists both shortcuts, and every colour keeps them', () => {
     ...fs.readdirSync('.').filter((n) => /^manifest-.+\.webmanifest$/.test(n)),
   ]) {
     const m = JSON.parse(fs.readFileSync(f, 'utf8'));
+    for (const sc of m.shortcuts) expect(sc.icons.length, `${f} ${sc.name} has an icon`).toBe(1);
     expect(
       m.shortcuts.map((s) => [s.name, s.url]),
       f,

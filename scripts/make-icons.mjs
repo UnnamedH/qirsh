@@ -14,7 +14,18 @@ const iconsIn = (dir, src) => [
   [dir + 'apple-touch-icon.png', 180, square(src)],
   [dir + 'icon-maskable-512.png', 512, square(src)],
 ];
-const ICONS = [['icons/favicon.png', 64, svg], ...iconsIn('icons/', svg)];
+// The two long-press shortcuts: the same rounded square with a minus (money out) or a plus (money in).
+const GLYPH = (d) => `<path d="${d}" fill="none" stroke="#E6F0EA" stroke-width="13" stroke-linecap="round"/>`;
+const shortcut = (src, plus) =>
+  src.replace(
+    /(<rect id="bg"[^>]*\/>)[\s\S]*<\/svg>/,
+    '$1' + GLYPH('M36 60 H84') + (plus ? GLYPH('M60 36 V84') : '') + '</svg>',
+  );
+const shortcutsIn = (dir, src) => [
+  [dir + 'shortcut-expense.png', 192, shortcut(src, false)],
+  [dir + 'shortcut-income.png', 192, shortcut(src, true)],
+];
+const ICONS = [['icons/favicon.png', 64, svg], ...iconsIn('icons/', svg), ...shortcutsIn('icons/', svg)];
 
 // Locally, use the Edge that ships with Windows, like the tests; in a cloud session the pre-installed
 // Chromium (PW_CHROMIUM_PATH); elsewhere Playwright's own.
@@ -52,9 +63,15 @@ const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 for (const [set, colour] of presets) {
   const dir = 'icons/' + set + '/';
   fs.mkdirSync(dir, { recursive: true });
-  ICONS.push(...iconsIn(dir, svg.replace(/(<rect id="bg"[^>]*fill=")[^"]*/, '$1' + colour)));
+  const tinted = svg.replace(/(<rect id="bg"[^>]*fill=")[^"]*/, '$1' + colour);
+  ICONS.push(...iconsIn(dir, tinted), ...shortcutsIn(dir, tinted));
   // The same app (same id and start), only with this colour's icons.
-  const m = { ...manifest, icons: manifest.icons.map((i) => ({ ...i, src: i.src.replace('icons/', dir) })) };
+  const own = (list) => list.map((i) => ({ ...i, src: i.src.replace('icons/', dir) }));
+  const m = {
+    ...manifest,
+    shortcuts: manifest.shortcuts.map((x) => ({ ...x, icons: own(x.icons) })),
+    icons: own(manifest.icons),
+  };
   fs.writeFileSync('manifest-' + set + '.webmanifest', JSON.stringify(m, null, 2) + '\n');
   console.log('Wrote', 'manifest-' + set + '.webmanifest', colour);
 }

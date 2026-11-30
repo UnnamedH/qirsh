@@ -10,7 +10,7 @@
  * then offers to reload. Run `npm run stamp` after changing app files; tests/precache.spec.js
  * fails if BUILD is out of date or a file is missing from APP.
  */
-const BUILD = '3a122214e9f6';
+const BUILD = '84f7ca8f9c87';
 const CACHE = 'qirsh-' + BUILD;
 const APP = [
   './',
@@ -81,6 +81,8 @@ const APP = [
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
   'icons/favicon.png',
+  'icons/shortcut-expense.png',
+  'icons/shortcut-income.png',
 ];
 
 self.addEventListener('install', (e) => {

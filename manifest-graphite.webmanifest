@@ -12,12 +12,26 @@
     {
       "name": "Add expense",
       "short_name": "Expense",
-      "url": "./#add"
+      "url": "./#add",
+      "icons": [
+        {
+          "src": "icons/graphite/shortcut-expense.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Add income",
       "short_name": "Income",
-      "url": "./#income"
+      "url": "./#income",
+      "icons": [
+        {
+          "src": "icons/graphite/shortcut-income.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "icons": [
