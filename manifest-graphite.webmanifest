@@ -8,6 +8,18 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F3F6F4",
+  "shortcuts": [
+    {
+      "name": "Add expense",
+      "short_name": "Expense",
+      "url": "./#add"
+    },
+    {
+      "name": "Add income",
+      "short_name": "Income",
+      "url": "./#income"
+    }
+  ],
   "icons": [
     {
       "src": "icons/graphite/icon-192.png",

@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 22,
+    date: '2026-11-30',
+    items: [
+      'On Android, press and hold the Frata icon on your home screen to add an expense or income in one tap.',
+    ],
+  },
+  {
     v: 21,
     date: '2026-11-27',
     items: [
