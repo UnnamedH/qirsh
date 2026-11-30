@@ -20,6 +20,11 @@ export const UNLOCK_KEY = {
   y: 'hRyvtx6imfwSN5pwgozuGlNI4Dp33QMkrXIEJ3dBh5w',
 };
 
+/* More public keys whose codes are accepted too, for a second device that makes codes (tools/code-maker.html)
+   so the main private key never has to leave the computer. Each is a public JWK like the one above. Take
+   one out and every code made with it stops working. */
+export const EXTRA_UNLOCK_KEYS = [];
+
 /* Frata's code is public, so anyone can check what it does with their data (Settings, at the bottom). */
 export const REPO_URL = 'https://github.com/UnnamedH/qirsh';
 

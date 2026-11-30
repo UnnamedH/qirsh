@@ -64,7 +64,9 @@ wrappers (`js/money.js`, `ledger.js`, `accounts.js`, `advances.js`): they load t
   `js/plus.js`. Trends' sums are `js/core/trends.js` (pure, with `unit/trends.test.js`): the month still going on is
   "partial" and left out of the average, and is compared with the same days of last month.
   The unlock code is in `state.unlock.code`, checked offline against `UNLOCK_KEY` in `js/config.js` by
-  `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open.
+  `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open. `EXTRA_UNLOCK_KEYS` lists more trusted
+  public keys (checked by `checkCodeAny`), e.g. the phone's own, for `tools/code-maker.html` (not published; no key
+  inside; keep its CSP). Removing a key revokes its codes.
 - Never commit a private key (`*.private.jwk` is ignored). Codes are made with `scripts/unlock-codes.mjs`.
 - Tests use the key in `tests/fixtures/plus-test-key.json`: `tests/server.mjs` swaps its public half into
   `js/config.js`, and `plusCode()` / `unlockPlus()` in `tests/helpers.js` sign and type a code.
