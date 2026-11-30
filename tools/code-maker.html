@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <!-- Nothing typed here can leave the page: no network, no forms, no outside files. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Frata code maker</title>
+    <style>
+      :root {
+        --bg: #f6f6f4;
+        --card: #fff;
+        --ink: #1b1b1a;
+        --muted: #6a6a66;
+        --line: #d9d9d4;
+        --accent: #0f766e;
+        --bad: #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121211;
+          --card: #1c1c1a;
+          --ink: #f1f1ee;
+          --muted: #a0a09a;
+          --line: #34342f;
+          --accent: #2dd4bf;
+          --bad: #ff8a80;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 34rem;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 8px 0 4px;
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        margin: 14px 0;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin: 10px 0 4px;
+      }
+      textarea,
+      input {
+        width: 100%;
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px;
+      }
+      textarea {
+        min-height: 5.5rem;
+        font:
+          0.8rem/1.3 ui-monospace,
+          monospace;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: var(--bg);
+        margin: 10px 8px 0 0;
+      }
+      button.ghost {
+        background: transparent;
+        color: var(--accent);
+      }
+      .out {
+        word-break: break-all;
+        font:
+          0.85rem/1.35 ui-monospace,
+          monospace;
+        background: var(--bg);
+        border: 1px dashed var(--line);
+        border-radius: 10px;
+        padding: 10px;
+        margin-top: 10px;
+      }
+      .err {
+        color: var(--bad);
+        font-weight: 600;
+        margin-top: 10px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Frata code maker</h1>
+      <p class="muted">
+        Makes Frata Plus unlock codes on this phone, offline. There is no key in this page: you paste yours in
+        each time, and it stays in this page only. Close the tab when you are done.
+      </p>
+      <p id="nocrypto" class="err" hidden>
+        This browser won't sign here: it only does it on a secure page. Open this file from a https address
+        you trust, or in Chrome, and try again.
+      </p>
+
+      <section>
+        <h2>Make a code</h2>
+        <label for="priv">Your private key</label>
+        <textarea
+          id="priv"
+          placeholder="Paste the whole key from your password manager"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        ></textarea>
+        <label for="who">Buyer's name</label>
+        <input id="who" maxlength="60" autocomplete="off" />
+        <button id="make" type="button">Make the code</button>
+        <p id="err" class="err" role="alert" hidden></p>
+        <div id="result" hidden>
+          <div id="code" class="out"></div>
+          <button id="copy" type="button">Copy</button>
+          <button id="share" type="button" class="ghost" hidden>Share</button>
+          <p class="muted">
+            Send this to the buyer. It works on their phone offline, for good. It was checked against your key
+            before it was shown.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Make a key for this phone</h2>
+        <p class="muted">
+          Do this once, so your main key never has to leave your computer. Frata has to be told about the new
+          public key before codes made with it work.
+        </p>
+        <button id="gen" type="button" class="ghost">Make a new key</button>
+        <div id="keys" hidden>
+          <label for="newpriv">Private key: save it in your password manager, tell no one</label>
+          <textarea id="newpriv" readonly spellcheck="false"></textarea>
+          <button id="copypriv" type="button" class="ghost">Copy private key</button>
+          <label for="newpub">Public key: send this one to be added to Frata</label>
+          <textarea id="newpub" readonly spellcheck="false"></textarea>
+          <button id="copypub" type="button" class="ghost">Copy public key</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+        var subtle = window.crypto && window.crypto.subtle;
+        var ALG = { name: 'ECDSA', namedCurve: 'P-256' };
+        var SIGN = { name: 'ECDSA', hash: 'SHA-256' };
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        if (!subtle) $('nocrypto').hidden = false;
+
+        // The same code as the app's (js/core/plus.js): FRATA1-<payload>.<signature>, base64url, no padding.
+        // Bytes come from TextEncoder, so any name works, Arabic too (btoa alone would fail on it).
+        function b64url(bytes) {
+          var s = '';
+          for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+          return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        function fromB64url(s) {
+          var bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+          var out = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+          return out;
+        }
+        function today() {
+          var d = new Date(),
+            p = function (n) {
+              return (n < 10 ? '0' : '') + n;
+            };
+          return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+        }
+        function publicOf(k) {
+          return { kty: k.kty, crv: k.crv, x: k.x, y: k.y };
+        }
+        function fail(msg) {
+          $('err').textContent = msg;
+          $('err').hidden = false;
+          $('result').hidden = true;
+        }
+
+        /* Reads the pasted private key; throws a plain-English message if it isn't one. */
+        function readKey(text) {
+          var k;
+          try {
+            k = JSON.parse(text);
+          } catch (e) {
+            throw new Error('That does not look like a key. Paste the whole thing, from { to }.');
+          }
+          if (k && k.private && typeof k.private === 'object') k = k.private;
+          if (!k || k.kty !== 'EC' || k.crv !== 'P-256' || !k.d || !k.x || !k.y)
+            throw new Error('That is not a private key: it should have "kty":"EC", "crv":"P-256" and a "d".');
+          return k;
+        }
+
+        async function make() {
+          $('err').hidden = true;
+          if (!subtle) return fail('This browser cannot sign here: see the note at the top.');
+          var name = $('who').value.trim().slice(0, 60);
+          if (!name) return fail("Type the buyer's name.");
+          try {
+            var jwk = readKey($('priv').value.trim());
+            var key = await subtle.importKey('jwk', jwk, ALG, false, ['sign']);
+            var payload = b64url(new TextEncoder().encode(JSON.stringify({ n: name, d: today() })));
+            var sig = await subtle.sign(SIGN, key, new TextEncoder().encode(payload));
+            // Check it with the public half before showing it, as scripts/unlock-codes.mjs does.
+            var pub = await subtle.importKey('jwk', publicOf(jwk), ALG, false, ['verify']);
+            var ok = await subtle.verify(SIGN, pub, sig, new TextEncoder().encode(payload));
+            if (!ok) return fail('The code did not check out against its own key, so nothing was made.');
+            $('code').textContent = 'FRATA1-' + payload + '.' + b64url(new Uint8Array(sig));
+            $('result').hidden = false;
+          } catch (e) {
+            fail(e && e.message ? e.message : 'Could not make a code.');
+          }
+        }
+
+        async function copy(text, button) {
+          try {
+            await navigator.clipboard.writeText(text);
+            var was = button.textContent;
+            button.textContent = 'Copied';
+            setTimeout(function () {
+              button.textContent = was;
+            }, 1500);
+          } catch (e) {
+            // No clipboard here: select the text so it can be copied by hand.
+            var el = button === $('copy') ? $('code') : null;
+            if (el) window.getSelection().selectAllChildren(el);
+            button.textContent = 'Select and copy it';
+          }
+        }
+
+        async function generate() {
+          if (!subtle) return;
+          var pair = await subtle.generateKey(ALG, true, ['sign', 'verify']);
+          var priv = await subtle.exportKey('jwk', pair.privateKey);
+          $('newpriv').value = JSON.stringify(priv);
+          $('newpub').value = JSON.stringify(publicOf(priv));
+          $('keys').hidden = false;
+        }
+
+        $('make').addEventListener('click', make);
+        $('copy').addEventListener('click', function () {
+          copy($('code').textContent, $('copy'));
+        });
+        if (navigator.share) {
+          $('share').hidden = false;
+          $('share').addEventListener('click', function () {
+            navigator.share({ text: $('code').textContent }).catch(function () {});
+          });
+        }
+        $('gen').addEventListener('click', generate);
+        $('copypriv').addEventListener('click', function () {
+          copy($('newpriv').value, $('copypriv'));
+        });
+        $('copypub').addEventListener('click', function () {
+          copy($('newpub').value, $('copypub'));
+        });
+      })();
+    </script>
+  </body>
+</html>
