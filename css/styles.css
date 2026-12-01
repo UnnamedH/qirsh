@@ -1166,6 +1166,9 @@ button.row:first-child {
 }
 
 /* month switch */
+.period {
+  align-self: flex-start;
+}
 .month-switch {
   display: flex;
   align-items: center;

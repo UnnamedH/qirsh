@@ -11,7 +11,11 @@ export const hist = {
   account: null,
   // 'list' of entries, 'chart' of the month's spending by category, or 'trends' month by month.
   mode: 'list',
-  // Trends: how many months to show, and the one category to follow (null for all spending).
+  // By category and Trends cover a 'month' or a 'week'; `week` is any day in the week shown. The list is
+  // always by month (see byWeek in views/history.js).
+  period: 'month',
+  week: new Date(),
+  // Trends: how many months (or weeks) to show, and the one category to follow (null for all spending).
   span: 6,
   cat: null,
 };

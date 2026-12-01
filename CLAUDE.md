@@ -62,7 +62,9 @@ wrappers (`js/money.js`, `ledger.js`, `accounts.js`, `advances.js`): they load t
 
 - Paid features (History → By category and Trends, budgets with several categories) check `hasPlus()` in
   `js/plus.js`. Trends' sums are `js/core/trends.js` (pure, with `unit/trends.test.js`): the month still going on is
-  "partial" and left out of the average, and is compared with the same days of last month.
+  "partial" and left out of the average, and is compared with the same days of last month. By category and Trends
+  can show a week instead (`hist.period`, `hist.week`, `byWeek()` in `views/history.js`; `periodTrend` / `comparePeriod`
+  in the core): the list is always by month, and `syncHistAnchor()` keeps the month and the week pointing at the same time.
   The unlock code is in `state.unlock.code`, checked offline against `UNLOCK_KEY` in `js/config.js` by
   `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open. `EXTRA_UNLOCK_KEYS` lists more trusted
   public keys (checked by `checkCodeAny`), e.g. the phone's own, for `tools/code-maker.html` (not published; no key

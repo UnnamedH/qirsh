@@ -39,3 +39,7 @@ export const monthlyTrend = (endMonth, n, cur, opts) =>
   trends.monthlyTrend(state, endMonth, n, cur, new Date(), opts);
 
 export const compareMonth = (month, cur, opts) => trends.compareMonth(state, month, new Date(), cur, opts);
+
+/** The same by month or by week (`opts.period`): any day in the last period shown, or in the one compared. */
+export const periodTrend = (end, n, cur, opts) => trends.periodTrend(state, end, n, cur, new Date(), opts);
+export const comparePeriod = (day, cur, opts) => trends.comparePeriod(state, day, new Date(), cur, opts);
