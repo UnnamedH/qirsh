@@ -89,8 +89,8 @@ import {
   view,
 } from './ui/ui-state.js';
 import { isSampleBudget, isSampleTx } from './sample.js';
-import { $, firstGlyph, uid, ymd } from './util.js';
-import { historyList, historyTxs } from './views/history.js';
+import { $, addDays, firstGlyph, uid, ymd } from './util.js';
+import { byWeek, historyList, historyTxs, syncHistAnchor } from './views/history.js';
 
 /* Shows a tab, from the tab bar or at the end of a swipe. */
 function goTab(v) {
@@ -222,6 +222,7 @@ document.addEventListener('click', (e) => {
       hist.account = id;
       hist.filter = 'all';
       hist.month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      hist.week = new Date();
       closeSheet();
       render();
       window.scrollTo(0, 0);
@@ -714,13 +715,24 @@ document.addEventListener('click', (e) => {
       }
       break;
     case 'month':
-      hist.month = new Date(hist.month.getFullYear(), hist.month.getMonth() + +v, 1);
+      if (byWeek()) hist.week = addDays(hist.week, 7 * +v);
+      else hist.month = new Date(hist.month.getFullYear(), hist.month.getMonth() + +v, 1);
       render();
       break;
-    case 'hmode':
+    case 'hmode': {
+      const was = byWeek();
       hist.mode = v;
+      syncHistAnchor(was);
       render();
       break;
+    }
+    case 'hperiod': {
+      const was = byWeek();
+      hist.period = v === 'week' ? 'week' : 'month';
+      syncHistAnchor(was);
+      render();
+      break;
+    }
     case 'tspan':
       hist.span = +v === 12 ? 12 : 6;
       render();

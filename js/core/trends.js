@@ -1,37 +1,54 @@
-/* Spending month by month, and this month against last. Pure: the state and today's date are passed in. */
+/* Spending month by month or week by week, and this period against the one before. Pure: the state and today's date are passed in. */
 import { addDays, parseYmd, startOfDay } from '../util.js';
-import { spendByCategory, sumIn } from './ledger.js';
+import { range, spendByCategory, sumIn } from './ledger.js';
 
 /** @typedef {{ start: Date, spent: number, earned: number | null, partial: boolean, empty: boolean }} TrendMonth */
 
-const monthStart = (/** @type {Date} */ d) => new Date(d.getFullYear(), d.getMonth(), 1);
+/** @typedef {'month' | 'week'} Period */
 
 /**
- * `n` months ending with the month of `endMonth`, oldest first, in `cur`. Each entry counts at its own rate,
- * so a past month never moves when the app's rate does. The month `today` is in is still going on, so it's
- * marked `partial`; months before the first entry, and after today's month, are `empty`. The average leaves
- * both out, so neither a half-finished month nor a month before Frata was used drags it down.
+ * The first day of the month or week `d` is in. A week starts on the day chosen in Settings.
  * @param {import("./types.js").CoreState} state
- * @param {Date} endMonth
+ * @param {Period} period
+ * @param {Date} d
+ */
+const periodStart = (state, period, d) => range(period, d, state.settings.weekStart).start;
+
+/** The period `n` steps from the one starting at `start` (negative for earlier ones). */
+const shift = (/** @type {Period} */ period, /** @type {Date} */ start, /** @type {number} */ n) =>
+  period === 'week' ? addDays(start, 7 * n) : new Date(start.getFullYear(), start.getMonth() + n, 1);
+
+/** The end of the period starting at `start`. */
+const endOf = (/** @type {Period} */ period, /** @type {Date} */ start) => shift(period, start, 1);
+
+/**
+ * `n` months (or weeks) ending with the one `endMonth` falls in, oldest first, in `cur`. Each entry counts
+ * at its own rate, so a past period never moves when the app's rate does. The one `today` is in is still
+ * going on, so it's marked `partial`; those before the first entry, and after today's, are `empty`. The
+ * average leaves both out, so neither a half-finished period nor one before Frata was used drags it down.
+ * @param {import("./types.js").CoreState} state
+ * @param {Date} endMonth any day in the last period shown
  * @param {number} n
  * @param {string} cur
  * @param {Date} today
- * @param {{ catId?: string | null, account?: string | null }} [opts] one category, and/or one account
+ * @param {{ catId?: string | null, account?: string | null, period?: Period }} [opts] one category, and/or one account; months unless `period` is 'week'
  * @returns {{ months: TrendMonth[], average: number | null }}
  */
-export function monthlyTrend(state, endMonth, n, cur, today, opts = {}) {
-  const now = monthStart(today).getTime();
+export function periodTrend(state, endMonth, n, cur, today, opts = {}) {
+  const period = opts.period === 'week' ? 'week' : 'month';
+  const now = periodStart(state, period, today).getTime();
   let first = Infinity;
   for (const t of state.tx) {
     const d = parseYmd(t.date).getTime();
     if (d < first) first = d;
   }
-  const firstMonth = isFinite(first) ? monthStart(new Date(first)).getTime() : Infinity;
+  const firstAt = isFinite(first) ? periodStart(state, period, new Date(first)).getTime() : Infinity;
+  const last = periodStart(state, period, endMonth);
   /** @type {TrendMonth[]} */
   const months = [];
   for (let i = 0; i < n; i++) {
-    const start = new Date(endMonth.getFullYear(), endMonth.getMonth() - (n - 1 - i), 1);
-    const r = { start, end: new Date(start.getFullYear(), start.getMonth() + 1, 1) };
+    const start = shift(period, last, -(n - 1 - i));
+    const r = { start, end: endOf(period, start) };
     const at = start.getTime();
     months.push({
       start,
@@ -39,39 +56,58 @@ export function monthlyTrend(state, endMonth, n, cur, today, opts = {}) {
       // Income has its own categories, so it says nothing about one spending category.
       earned: opts.catId ? null : sumIn(state, r, 'income', null, cur, opts.account || undefined),
       partial: at === now,
-      empty: at < firstMonth || at > now,
+      empty: at < firstAt || at > now,
     });
   }
   const full = months.filter((m) => !m.partial && !m.empty);
   return { months, average: full.length ? full.reduce((s, m) => s + m.spent, 0) / full.length : null };
 }
 
+/** Month by month: see `periodTrend`. */
+export const monthlyTrend = (
+  /** @type {import("./types.js").CoreState} */ state,
+  /** @type {Date} */ endMonth,
+  /** @type {number} */ n,
+  /** @type {string} */ cur,
+  /** @type {Date} */ today,
+  /** @type {{ catId?: string | null, account?: string | null }} */ opts = {},
+) => periodTrend(state, endMonth, n, cur, today, opts);
+
 /**
- * The month shown against the one before it. For the month still going on, that's the days so far against
- * the same days of last month, so half a month isn't set beside a whole one. `changes` are the categories
- * that moved most, biggest move first.
+ * The month or week shown against the one before it. For the one still going on, that's the days so far
+ * against the same days of the one before, so half a period isn't set beside a whole one. `changes` are
+ * the categories that moved most, biggest move first.
  * @param {import("./types.js").CoreState} state
- * @param {Date} month first day of the month shown
+ * @param {Date} month any day in the period shown
  * @param {Date} today
  * @param {string} cur
- * @param {{ account?: string | null, catId?: string | null }} [opts] one account and/or one category (then there are no `changes`)
+ * @param {{ account?: string | null, catId?: string | null, period?: Period }} [opts] one account and/or one category (then there are no `changes`)
  * @returns {{ partial: boolean, day: number, now: number, before: number, changes: { id: string | null, now: number, before: number }[] }}
  */
-export function compareMonth(state, month, today, cur, opts = {}) {
+export function comparePeriod(state, month, today, cur, opts = {}) {
+  const period = opts.period === 'week' ? 'week' : 'month';
   const acc = opts.account || undefined;
-  const partial = monthStart(today).getTime() === month.getTime();
-  const day = partial ? startOfDay(today).getDate() : 0;
-  const nextMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1);
-  const prev = new Date(month.getFullYear(), month.getMonth() - 1, 1);
-  const nowR = partial
-    ? { start: month, end: addDays(startOfDay(today), 1) }
-    : { start: month, end: nextMonth };
+  const start = periodStart(state, period, month);
+  const partial = periodStart(state, period, today).getTime() === start.getTime();
+  const todayStart = startOfDay(today);
+  // Days of the period so far, counted by calendar date so a clock change never makes a day 23 or 25 hours.
+  const day = !partial
+    ? 0
+    : period === 'week'
+      ? Math.round((todayStart.getTime() - start.getTime()) / 86400000) + 1
+      : todayStart.getDate();
+  const prev = shift(period, start, -1);
+  const nowR = partial ? { start, end: addDays(todayStart, 1) } : { start, end: endOf(period, start) };
   const beforeR = {
     start: prev,
-    // The same days of last month, though never into this one when last month was shorter.
-    end: partial
-      ? new Date(Math.min(new Date(prev.getFullYear(), prev.getMonth(), day + 1).getTime(), month.getTime()))
-      : month,
+    // The same days of the one before, though never into this one when that was shorter (a short month).
+    end: !partial
+      ? start
+      : period === 'week'
+        ? addDays(prev, day)
+        : new Date(
+            Math.min(new Date(prev.getFullYear(), prev.getMonth(), day + 1).getTime(), start.getTime()),
+          ),
   };
   const catId = opts.catId || null;
   const now = sumIn(state, nowR, 'expense', catId, cur, acc);
@@ -93,3 +129,12 @@ export function compareMonth(state, month, today, cur, opts = {}) {
     .slice(0, 4);
   return { partial, day, now, before, changes };
 }
+
+/** The month against the one before: see `comparePeriod`. */
+export const compareMonth = (
+  /** @type {import("./types.js").CoreState} */ state,
+  /** @type {Date} */ month,
+  /** @type {Date} */ today,
+  /** @type {string} */ cur,
+  /** @type {{ account?: string | null, catId?: string | null }} */ opts = {},
+) => comparePeriod(state, month, today, cur, opts);
