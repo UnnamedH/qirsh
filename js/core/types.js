@@ -7,7 +7,7 @@
 /** @typedef {{ start: Date, end: Date }} Range */
 /**
  * A budget covers all spending (no categories) or the categories in `categoryIds`. `categoryId` is the
- * older single-category form, still read so older data and the scouts app keep working.
+ * older single-category form, still read so older data keeps working.
  * @typedef {{ amount: number | string, currency: Cur, period: string, categoryIds?: string[], categoryId?: string | null }} Budget
  */
 /**
