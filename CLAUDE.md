@@ -40,6 +40,29 @@ CI (`.github/workflows/ci.yml`) runs lint, format check and tests on every PR.
 The scout group's app has its own repo (`UnnamedH/frata-scouts`). Nothing for it lives here; `js/core/` stays because
 Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it. Put new pure logic there, with a unit test.
 
+## Frata Plus
+
+- Paid features (History → By category and Trends, budgets with several categories) check `hasPlus()` in
+  `js/plus.js`. Trends' sums are `js/core/trends.js` (pure, with `unit/trends.test.js`): the month still going on is
+  "partial" and left out of the average, and is compared with the same days of last month. History (the list, By category
+  and Trends) can show a week instead of a month, with one M/W choice by the date (`hist.period`, `hist.week`,
+  `byWeek()` in `views/history.js`; `periodTrend` / `comparePeriod` in the core). The list is free; `syncHistAnchor()`
+  keeps the month and the week pointing at the same time.
+  The unlock code is in `state.unlock.code`, checked offline against `UNLOCK_KEY` in `js/config.js` by
+  `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open. `EXTRA_UNLOCK_KEYS` lists more trusted
+  public keys (checked by `checkCodeAny`), e.g. the phone's own, for `tools/code-maker.html` (not published; no key
+  inside; keep its CSP). Removing a key revokes its codes.
+- Recurring entries (`state.recurring`, `js/core/recurring.js`, `js/recurring.js`) are due, never added by
+  themselves: Home's Due card adds or skips each one, and the schedule's `next` moves on in the same `commit()`
+  as the entry. Setting up a new one needs Plus; existing ones always work (so a restored backup does). Dates are
+  local `yyyy-mm-dd` (`ymd()`, never `toISOString()`). Deleting a category or removing an account must move
+  recurring entries off it, as it does for entries and budgets.
+- Never commit a private key (`*.private.jwk` is ignored). Codes are made with `scripts/unlock-codes.mjs`.
+- Tests use the key in `tests/fixtures/plus-test-key.json`: `tests/server.mjs` swaps its public half into
+  `js/config.js`, and `plusCode()` / `unlockPlus()` in `tests/helpers.js` sign and type a code.
+- Starting over and clearing the examples keep `unlock`. No pop-ups asking for money: Plus is offered only
+  where a locked feature is, and in Settings.
+
 ## Data model rules
 
 - Currencies are `'USD'` and `'LBP'` internally; the UI says "LL". Conversion uses `state.rate`.

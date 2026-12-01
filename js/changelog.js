@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 23,
+    date: '2026-12-01',
+    items: [
+      'History can now show a week instead of a month: tap M or W next to the date. It works for the list, and for By category and Trends (Frata Plus).',
+    ],
+  },
+  {
     v: 22,
     date: '2026-11-30',
     items: [

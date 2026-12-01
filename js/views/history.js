@@ -1,19 +1,68 @@
 /* History view. */
 import { ICON } from '../icons.js';
-import { balances, catOf, compareMonth, inRange, monthlyTrend, spendByCategory, sumIn } from '../ledger.js';
+import {
+  balances,
+  catOf,
+  comparePeriod,
+  inRange,
+  periodTrend,
+  range,
+  spendByCategory,
+  sumIn,
+} from '../ledger.js';
 import { dispCur, entryValueIn, fmt, fmtTotal } from '../money.js';
 import { accName } from '../accounts.js';
 import { hasPlus } from '../plus.js';
 import { state } from '../state.js';
 import { rowSub, txAmt, txGlyph, txTitle } from '../ui/format.js';
 import { hist } from '../ui/ui-state.js';
-import { $, MONTHS, dayLabel, esc } from '../util.js';
+import { $, MONTHS, addDays, dayLabel, esc } from '../util.js';
 
 const monthRange = (m) => ({ start: m, end: new Date(m.getFullYear(), m.getMonth() + 1, 1) });
 
-/** Entries for the month, filter and search shown in History, newest first. */
+/** Whether History shows a week instead of a month: one choice for the list, By category and Trends. */
+export const byWeek = () => hist.period === 'week';
+
+/** The days History covers now: the week shown, or the month. */
+const histRange = () => (byWeek() ? range('week', hist.week) : monthRange(hist.month));
+
+/** The month a week belongs to: today's month if the week holds today, otherwise the month of its middle day. */
+function monthOfWeek(day) {
+  const r = range('week', day);
+  const now = new Date();
+  const at = now >= r.start && now < r.end ? now : addDays(r.start, 3);
+  return new Date(at.getFullYear(), at.getMonth(), 1);
+}
+
+/** The month the monthly report covers: the one shown, or the one the week shown belongs to. */
+export const reportMonth = () => (byWeek() ? monthOfWeek(hist.week) : hist.month);
+
+/**
+ * Keeps the month and the week pointing at the same time when History switches between them. `wasWeek` is
+ * what byWeek() said before the change. This month goes to this week; any other month to its first week.
+ */
+export function syncHistAnchor(wasWeek) {
+  const isWeek = byWeek();
+  if (isWeek === wasWeek) return;
+  const now = new Date();
+  if (isWeek) {
+    const inNow = hist.month.getFullYear() === now.getFullYear() && hist.month.getMonth() === now.getMonth();
+    hist.week = inNow ? now : hist.month;
+  } else hist.month = monthOfWeek(hist.week);
+}
+
+const short = (d) => MONTHS[d.getMonth()].slice(0, 3);
+
+/** "9–15 Nov" or "30 Nov – 6 Dec", with the year when `year` is set. */
+function weekLabel(start, year) {
+  const end = addDays(start, 6);
+  const a = start.getDate() + (start.getMonth() === end.getMonth() ? '' : ' ' + short(start));
+  return a + '–' + end.getDate() + ' ' + short(end) + (year ? ' ' + end.getFullYear() : '');
+}
+
+/** Entries for the month or week, filter and search shown in History, newest first. */
 export function historyTxs() {
-  const r = monthRange(hist.month);
+  const r = histRange();
   const q = hist.q.trim().toLowerCase();
   let txs = state.tx.filter((t) => inRange(t, r) && histMatch(t));
   if (q)
@@ -28,22 +77,52 @@ export function historyTxs() {
 
 export function renderHistory() {
   const m = hist.month;
-  const r = monthRange(m);
+  const weekly = byWeek();
+  const r = histRange();
   const txs = historyTxs();
   const acc = hist.account;
   const spent = sumIn(r, 'expense', null, dispCur(), acc),
     inc = sumIn(r, 'income', null, dispCur(), acc);
   let h = acc ? accountHead(acc) : '';
+  const unit = weekly ? 'week' : 'month';
+  const dateText = weekly
+    ? weekLabel(r.start, r.start.getFullYear() !== new Date().getFullYear() || null)
+    : MONTHS[m.getMonth()] + ' ' + m.getFullYear();
+  // The date row: the arrows and the date, and the Month/Week choice by them (it covers all three tabs). The
+  // buttons say M and W to leave the date room on a narrow phone; their names are the whole words.
   h +=
-    '<div class="month-switch"><button class="icon-btn" data-act="month" data-v="-1" aria-label="Previous month">' +
+    '<div class="month-switch"><button class="icon-btn" data-act="month" data-v="-1" aria-label="Previous ' +
+    unit +
+    '">' +
     ICON.left +
-    '</button><strong>' +
-    MONTHS[m.getMonth()] +
-    ' ' +
-    m.getFullYear() +
-    '</strong><button class="icon-btn" data-act="month" data-v="1" aria-label="Next month">' +
+    '</button><strong' +
+    // A long date (a week with the year on it) is set smaller, to stay on one line beside the choice.
+    (dateText.length > 14 ? ' class="long"' : '') +
+    '>' +
+    esc(dateText) +
+    '</strong><button class="icon-btn" data-act="month" data-v="1" aria-label="Next ' +
+    unit +
+    '">' +
     ICON.right +
-    '</button></div>';
+    '</button><div class="seg period" role="group" aria-label="Show by">' +
+    [
+      ['month', 'M', 'Month'],
+      ['week', 'W', 'Week'],
+    ]
+      .map(
+        ([k, l, name]) =>
+          '<button data-act="hperiod" data-v="' +
+          k +
+          '" aria-pressed="' +
+          ((k === 'week') === weekly) +
+          '" aria-label="' +
+          name +
+          '">' +
+          l +
+          '</button>',
+      )
+      .join('') +
+    '</div></div>';
   h +=
     '<div class="stats"><div class="stat"><span class="label">Spent</span><span class="amt">' +
     fmtTotal(spent) +
@@ -73,17 +152,17 @@ export function renderHistory() {
     '</div>';
   if (hist.mode === 'chart') {
     h += hasPlus()
-      ? spendingChart(r, acc)
+      ? spendingChart(r, acc, unit)
       : plusTeaser('Spending by category', 'See where this month’s money went, as a chart.');
     $('#v-history').innerHTML = h;
     return;
   }
   if (hist.mode === 'trends') {
     h += hasPlus()
-      ? trendsView(m, acc)
+      ? trendsView(weekly ? hist.week : m, acc, unit)
       : plusTeaser(
           'Trends',
-          'See how your spending moves from month to month, and what changed since last month.',
+          'See how your spending moves from month to month or week to week, and what changed since the last one.',
         );
     $('#v-history').innerHTML = h;
     return;
@@ -154,7 +233,9 @@ export function historyList(txs) {
     return (
       '<div class="list"><p class="empty">Nothing here for ' +
       (hist.account ? esc(accName(hist.account)) + ' ' : '') +
-      'this month.</p></div>'
+      'this ' +
+      (byWeek() ? 'week' : 'month') +
+      '.</p></div>'
     );
   let h = '',
     cur = null,
@@ -213,12 +294,12 @@ const plusTeaser = (title, text) =>
 /* Slices beyond this many are added up as "Everything else", so the chart stays readable. */
 const SLICES = 6;
 
-/* The month's spending as a ring split by category, biggest first, with a legend. Each slice is a
+/* The month's (or week's) spending as a ring split by category, biggest first, with a legend. Each slice is a
    circle drawn as a dash of its share of the ring (a circle of circumference 100), like the budget rings. */
-function spendingChart(r, acc) {
+function spendingChart(r, acc, unit) {
   const cur = dispCur();
   let parts = spendByCategory(r, cur, acc);
-  if (!parts.length) return '<div class="list"><p class="empty">No spending this month.</p></div>';
+  if (!parts.length) return '<div class="list"><p class="empty">No spending this ' + unit + '.</p></div>';
   if (parts.length > SLICES + 1)
     parts = parts
       .slice(0, SLICES)
@@ -276,21 +357,25 @@ const catLabel = (id) => {
   return c ? (c.icon ? c.icon + ' ' : '') + c.name : 'Uncategorised';
 };
 
-/* Spending month by month, ending with the month shown: bars, then the numbers as text (the bars are only
-   a picture), how this month compares with last, and the categories that moved most. The month still going
-   on is drawn lighter and marked "so far", and is left out of the average. */
-function trendsView(m, acc) {
+/* Spending month by month (or week by week), ending with the one shown: bars, then the numbers as text (the
+   bars are only a picture), how this one compares with the one before, and the categories that moved most.
+   The one still going on is drawn lighter and marked "so far", and is left out of the average. */
+function trendsView(m, acc, unit) {
   const cur = dispCur();
+  const weekly = unit === 'week';
   const span = hist.span === 12 ? 12 : 6;
   const cat = hist.cat && catOf(hist.cat) ? hist.cat : null;
-  const { months, average } = monthlyTrend(m, span, cur, { catId: cat, account: acc });
-  const cmp = compareMonth(m, cur, { catId: cat, account: acc });
+  const { months, average } = periodTrend(m, span, cur, { catId: cat, account: acc, period: unit });
+  const cmp = comparePeriod(m, cur, { catId: cat, account: acc, period: unit });
   const max = Math.max(...months.map((x) => x.spent));
   const spendCats = state.categories.filter((c) => c.type !== 'income');
-  const short = (d) => MONTHS[d.getMonth()].slice(0, 3);
+  // A week's bar is named by its first day: its full dates are in the list below.
+  const bar = (d) => (weekly ? String(d.getDate()) : short(d));
   const tail = (d) => (d.getFullYear() !== m.getFullYear() ? ' ' + d.getFullYear() : '');
   let h =
-    '<div class="card trends"><div class="trend-head"><div class="seg" role="group" aria-label="Months shown">' +
+    '<div class="card trends"><div class="trend-head"><div class="seg" role="group" aria-label="' +
+    (weekly ? 'Weeks' : 'Months') +
+    ' shown">' +
     [6, 12]
       .map(
         (n) =>
@@ -300,7 +385,8 @@ function trendsView(m, acc) {
           (span === n) +
           '">' +
           n +
-          ' months</button>',
+          (weekly ? ' weeks' : ' months') +
+          '</button>',
       )
       .join('') +
     '</div><select class="input" id="tcat" aria-label="Category"><option value="">All spending</option>' +
@@ -318,7 +404,7 @@ function trendsView(m, acc) {
       )
       .join('') +
     '</select></div>';
-  if (!(max > 0)) return h + '<p class="empty">Nothing spent in these months.</p></div>';
+  if (!(max > 0)) return h + '<p class="empty">Nothing spent in these ' + unit + 's.</p></div>';
   h +=
     '<div class="trend-bars" aria-hidden="true">' +
     months
@@ -330,7 +416,7 @@ function trendsView(m, acc) {
           '"><div class="trend-bar" style="height:' +
           Math.max(x.spent > 0 ? 3 : 0, Math.round((x.spent / max) * 100)) +
           '%"></div><span>' +
-          short(x.start) +
+          bar(x.start) +
           '</span></div>',
       )
       .join('') +
@@ -338,15 +424,17 @@ function trendsView(m, acc) {
   h += '<div class="trend-facts">';
   if (average != null)
     h +=
-      '<div><span class="label">Average a month</span><span class="amt priv">' +
+      '<div><span class="label">Average a ' +
+      unit +
+      '</span><span class="amt priv">' +
       fmtTotal(average) +
       '</span></div>';
   const diff = cmp.now - cmp.before;
   const name = (d) => MONTHS[d.getMonth()];
-  const prev = new Date(m.getFullYear(), m.getMonth() - 1, 1);
+  const prev = weekly ? addDays(range('week', m).start, -7) : new Date(m.getFullYear(), m.getMonth() - 1, 1);
   h +=
     '<div><span class="label">' +
-    (cmp.partial ? 'So far this month' : name(m)) +
+    (cmp.partial ? 'So far this ' + unit : weekly ? weekLabel(range('week', m).start) : name(m)) +
     '</span><span class="amt priv">' +
     fmtTotal(cmp.now) +
     '</span><span class="trend-diff priv ' +
@@ -356,7 +444,7 @@ function trendsView(m, acc) {
       ? 'same as '
       : fmtTotal(Math.abs(diff)) + (diff > 0 ? ' more than ' : ' less than ')) +
     (cmp.partial ? 'the same days of ' : '') +
-    name(prev) +
+    (cmp.partial && weekly ? 'last week' : weekly ? weekLabel(prev) : name(prev)) +
     '</span></div></div>';
   h += '</div>';
   // The numbers as text, newest first. Months before the first entry are left out.
@@ -368,8 +456,8 @@ function trendsView(m, acc) {
       .map(
         (x) =>
           '<div class="row"><span class="row-main"><span class="row-title">' +
-          short(x.start) +
-          tail(x.start) +
+          (weekly ? weekLabel(x.start) : short(x.start)) +
+          tail(weekly ? addDays(x.start, 6) : x.start) +
           (x.partial ? ' <span class="muted">(so far)</span>' : '') +
           '</span></span><span class="amt priv">' +
           fmtTotal(x.spent) +

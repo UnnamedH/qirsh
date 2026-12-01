@@ -7,7 +7,7 @@ import { form } from './sheet.js';
 
 export const PLUS_FEATURES = [
   'History by category: a chart of where the month’s money went',
-  'Trends: your spending month by month, and what changed since last month',
+  'Trends: your spending month by month or week by week, and what changed since the last one',
   'Recurring entries: rent, a salary or a subscription, added with a tap when they are due',
   'Budgets that cover several categories at once',
 ];
