@@ -1,11 +1,9 @@
-/* The fingerprint of an app's files that its sw.js uses as BUILD. Shared by stamp-sw.mjs and the tests.
-   Frata's service worker is sw.js; the scouts app has its own at scouts/sw.js, whose file paths are
-   relative to its own folder (so it can list the shared files in ../js and ../css). */
+/* The fingerprint of the app's files that sw.js uses as BUILD. Shared by stamp-sw.mjs and the tests. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SW_FILES = ['sw.js', 'scouts/sw.js'];
+export const SW_FILES = ['sw.js'];
 
 export const readSw = (swPath = 'sw.js') => fs.readFileSync(swPath, 'utf8');
 

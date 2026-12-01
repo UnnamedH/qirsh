@@ -10,7 +10,7 @@
  * then offers to reload. Run `npm run stamp` after changing app files; tests/precache.spec.js
  * fails if BUILD is out of date or a file is missing from APP.
  */
-const BUILD = 'a9ae32915fd1';
+const BUILD = '0a595d153961';
 const CACHE = 'qirsh-' + BUILD;
 const APP = [
   './',
@@ -24,8 +24,6 @@ const APP = [
   'js/config.js',
   'js/core/accounts.js',
   'js/core/advances.js',
-  'js/core/events.js',
-  'js/core/fees.js',
   'js/core/ledger.js',
   'js/core/money.js',
   'js/core/plus.js',
@@ -116,9 +114,6 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  // The scouts app (scouts/) shares this address but is a separate app with its own worker and cache.
-  // This worker's scope covers it, so without this a visitor with Frata installed would be shown Frata.
-  if (new URL(req.url).pathname.startsWith(new URL('scouts/', location).pathname)) return;
   // Every page load is answered with the stored app page; everything else with its stored copy.
   // Only a file that is not stored (which should not happen) goes to the network.
   // The page is stored as './', not 'index.html': some hosts (Cloudflare) redirect index.html to the

@@ -16,7 +16,7 @@ README.md has the full feature list, privacy model and file layout; read it firs
 - Test: `npm test` (Playwright; local runs use Windows' Edge via `channel: 'msedge'`, CI uses Chromium).
   Cloud sessions: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm test` to use the pre-installed Chromium.
 - Lint / format: `npm run lint`, `npm run format`, `npm run format:check`
-- After changing any app file: `npm run stamp` (rewrites `BUILD` in `sw.js` and `scouts/sw.js`)
+- After changing any app file: `npm run stamp` (rewrites `BUILD` in `sw.js`)
 - Unit tests and types for the shared core: `npm run test:unit`, `npm run typecheck`
 
 CI (`.github/workflows/ci.yml`) runs lint, format check and tests on every PR.
@@ -35,36 +35,19 @@ CI (`.github/workflows/ci.yml`) runs lint, format check and tests on every PR.
   `advances.js` (paid-for-others + paybacks), `templates.js` (quick add), `report/` (xlsx + csv).
 - A `storage` event listener syncs state between two open copies of the app.
 
-## Frata Scouts (`scouts/`)
+## Frata Scouts
 
-A second, separate PWA for a scout group's funds, in the same repo. Own `scouts/sw.js` (paths relative to its
-folder, so it can list the shared `../js/` and `../css/` files), manifest, cache and storage key
-(`frata-scouts.v1`, `app: 'frata-scouts'`). It reuses `js/core/*`, `js/util.js`, `js/icons.js`,
-`js/ui/amount.js`, `js/ui/toast.js` and `css/styles.css`, but **never** imports Frata's `js/state.js` or its
-wrappers (`js/money.js`, `ledger.js`, `accounts.js`, `advances.js`): they load the personal data.
-
-- **`js/core/` is pure**: functions take the state (or rate) as an argument and never touch the DOM, storage or
-  a global. Frata's top-level `money.js`/`ledger.js`/`accounts.js`/`advances.js` are thin wrappers that pass in
-  `state`. Put new shared logic in `js/core/`, with a unit test in `unit/` and JSDoc types (`npm run typecheck`).
-- The scouts main fund keeps the id `wallet` (shown as "Caisse") because the core defaults to that id.
-- Each camp (event) has its own account (`accountId`, id `camp-<event id>`, made by `ensureCampAccount()` in
-  `scouts/js/camps.js`). Its cotisation is a fee via `withCotisations()` in `js/core/events.js`; payments are
-  income with the camp's id as `eventId` and `feeId`, into the camp's account.
-- Receipt photos (`scouts/js/receipts.js`) are shrunk JPEG `data:` URLs in IndexedDB, not in the state; an entry only
-  holds `receiptId`. Keep them `data:` URLs so the CSP needs no `blob:`. Backups carry them in a top-level
-  `receipts` map (removed again by `normalize()`); photos nothing refers to are pruned after a day.
-- New scouts file? Add it to `APP` in `scouts/sw.js`. `npm run stamp` stamps both service workers.
-- Frata's `sw.js` ignores requests under `scouts/`, so Frata's worker never answers for the scouts app.
-- Scouts tests are in `tests/scouts.spec.js`; the shared core's are in `unit/` (`npm run test:unit`).
-- scouts.frata.cc is deployed by `wrangler.scouts.jsonc` (a second Cloudflare project) from the same files.
+The scout group's app has its own repo (`UnnamedH/frata-scouts`). Nothing for it lives here; `js/core/` stays because
+Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it. Put new pure logic there, with a unit test.
 
 ## Frata Plus
 
 - Paid features (History → By category and Trends, budgets with several categories) check `hasPlus()` in
   `js/plus.js`. Trends' sums are `js/core/trends.js` (pure, with `unit/trends.test.js`): the month still going on is
-  "partial" and left out of the average, and is compared with the same days of last month. By category and Trends
-  can show a week instead (`hist.period`, `hist.week`, `byWeek()` in `views/history.js`; `periodTrend` / `comparePeriod`
-  in the core): the list is always by month, and `syncHistAnchor()` keeps the month and the week pointing at the same time.
+  "partial" and left out of the average, and is compared with the same days of last month. History (the list, By category
+  and Trends) can show a week instead of a month, with one M/W choice by the date (`hist.period`, `hist.week`,
+  `byWeek()` in `views/history.js`; `periodTrend` / `comparePeriod` in the core). The list is free; `syncHistAnchor()`
+  keeps the month and the week pointing at the same time.
   The unlock code is in `state.unlock.code`, checked offline against `UNLOCK_KEY` in `js/config.js` by
   `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open. `EXTRA_UNLOCK_KEYS` lists more trusted
   public keys (checked by `checkCodeAny`), e.g. the phone's own, for `tools/code-maker.html` (not published; no key
