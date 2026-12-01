@@ -2,6 +2,7 @@
   "name": "qirsh",
   "version": "1.0.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Phone-first USD/LL budget tracker",
   "type": "module",
   "scripts": {

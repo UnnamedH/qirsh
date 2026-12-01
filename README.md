@@ -166,3 +166,8 @@ after that release, and removing it from the list stops every code made with it.
 
 The code is kept with the person's data, so backups and moving phones keep Plus. As the app's code is public,
 this keeps honest people honest: a code can be shared, but not forged.
+
+## Licence
+
+Copyright (c) UnnamedH. All rights reserved. The source is visible so you can check how Frata handles your data,
+but it is not open source: see [LICENSE](LICENSE). The fonts are under the SIL Open Font License.

@@ -1,0 +1,54 @@
+Frata — Proprietary Licence
+
+Copyright (c) 2025-2026 UnnamedH. All rights reserved.
+
+This repository and the Frata app (the "Software"), including its source code, design, text, icons,
+name and logo, are the property of the copyright holder. The source is made visible for transparency,
+so anyone can check how the app handles their data. Being able to read it does not make it open source.
+
+1. Permitted use
+   You may:
+   (a) use the Software as published at https://frata.cc (or another address run by the copyright
+       holder) for your own personal, non-commercial purposes;
+   (b) view and read the source code to understand or check how the Software works; and
+   (c) report bugs and suggest changes.
+
+2. Restrictions
+   Unless the copyright holder gives you written permission, you may not:
+   (a) copy, reproduce, publish, host, distribute, sublicense, sell or rent the Software or any part
+       of it, in original or modified form;
+   (b) make derivative works based on the Software, or include any part of it in another product;
+   (c) remove, change or get around the Frata Plus unlock checks, or make, share or sell unlock codes;
+   (d) use the name "Frata", its logo or its icons in a way that suggests your product is, or is
+       connected to, Frata; or
+   (e) remove or change this licence or any copyright notice.
+   Making a copy of this repository on GitHub ("forking") is allowed only as far as GitHub's Terms of
+   Service require; it gives no further rights under this licence.
+
+3. Contributions
+   If you send a contribution (code, text, artwork or other material), you confirm you have the right
+   to do so, and you grant the copyright holder a perpetual, worldwide, royalty-free, irrevocable
+   licence to use, change, relicense and distribute it as part of the Software or otherwise.
+
+4. Third-party material
+   Some files are under their own licences, which take precedence for those files. In particular, the
+   Geist and Geist Mono fonts in fonts/ are under the SIL Open Font License 1.1 (see the OFL-*.txt
+   files there).
+
+5. Ending this licence
+   Your rights under this licence end automatically if you break any of its terms. When that
+   happens, you must stop using the Software and delete any copies you have.
+
+6. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+   NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+   NON-INFRINGEMENT. Frata is a budgeting aid, not financial advice. You are responsible for checking
+   your own figures and for keeping backups of your data, which is stored only on your device.
+
+7. Limitation of liability
+   TO THE FULLEST EXTENT ALLOWED BY LAW, THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY, INCLUDING LOSS OF DATA OR MONEY, ARISING FROM OR IN CONNECTION WITH THE SOFTWARE OR
+   ITS USE. Nothing in this licence limits any liability that cannot be limited by law.
+
+For permission beyond what this licence allows, contact the copyright holder through
+https://github.com/UnnamedH.
