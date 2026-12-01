@@ -54,6 +54,7 @@ import {
 import { markPriceTipDone } from './sheets/demo.js';
 import { setNewsList } from './sheets/news.js';
 import { afterRepay, repayForm, saveRepay } from './sheets/payback.js';
+import { openFromLink } from './shortcuts.js';
 import { closeSheet, drawSheet, focusSoon, form, openSheet, setForm, sheetKind } from './sheets/sheet.js';
 import {
   KEY,
@@ -1210,6 +1211,8 @@ function onReturn() {
   else if (!sheetKind && !document.activeElement.matches('input, textarea, select')) render();
 }
 document.addEventListener('visibilitychange', onReturn);
+// A shortcut tapped while the app is already open only changes the address.
+window.addEventListener('hashchange', openFromLink);
 window.addEventListener('pageshow', onReturn);
 
 /* The phone switched between light and dark: the theme follows it, and so does the tab icon. */

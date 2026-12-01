@@ -64,7 +64,15 @@ test('every preset colour has its manifest and icons, published to frata.cc', ()
   for (const set of sets) {
     const m = JSON.parse(fs.readFileSync(`manifest-${set}.webmanifest`, 'utf8'));
     // The same app, only with this colour's icons (`npm run icons` writes these).
-    expect({ ...m, icons: [] }).toEqual({ ...base, icons: [] });
+    const bare = (x) => ({ ...x, icons: [], shortcuts: x.shortcuts.map((c) => ({ ...c, icons: [] })) });
+    expect(bare(m)).toEqual(bare(base));
+    // The long-press shortcuts have this colour's icons too.
+    base.shortcuts.forEach((c, n) => {
+      expect(m.shortcuts[n].icons.map((i) => i.src)).toEqual(
+        c.icons.map((i) => i.src.replace('icons/', `icons/${set}/`)),
+      );
+      for (const i of m.shortcuts[n].icons) expect(fs.existsSync(i.src), i.src).toBe(true);
+    });
     expect(m.icons.map((i) => i.src)).toEqual(
       base.icons.map((i) => i.src.replace('icons/', `icons/${set}/`)),
     );

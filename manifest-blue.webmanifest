@@ -8,6 +8,32 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F3F6F4",
+  "shortcuts": [
+    {
+      "name": "Add expense",
+      "short_name": "Expense",
+      "url": "./#add",
+      "icons": [
+        {
+          "src": "icons/blue/shortcut-expense.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Add income",
+      "short_name": "Income",
+      "url": "./#income",
+      "icons": [
+        {
+          "src": "icons/blue/shortcut-income.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "icons": [
     {
       "src": "icons/blue/icon-192.png",

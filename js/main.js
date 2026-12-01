@@ -4,6 +4,7 @@ import { balances, budgetStatus, combinedUSD, range, sumIn } from './ledger.js';
 import { backVec, entryValueIn, fmt, parseAmt, payVec, txCostUSD } from './money.js';
 import { checkMove, moveLink } from './handoff.js';
 import { registerSW } from './pwa.js';
+import { openFromLink } from './shortcuts.js';
 import { newsList, setNewsList } from './sheets/news.js';
 import { openSheet, setForm } from './sheets/sheet.js';
 import { plusInfo } from './plus.js';
@@ -50,6 +51,9 @@ if (location.hash === '#terms' && !newsList.length) {
   setForm({});
   openSheet('terms');
 }
+
+// The home-screen shortcuts (long-press the icon) open a new entry: frata.cc/#add and frata.cc/#income.
+if (!newsList.length) openFromLink();
 
 // Data brought from the old address waits for the person to confirm it.
 checkMove();

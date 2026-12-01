@@ -134,6 +134,13 @@ For each release that users will notice:
 
 If you add a new file, also add it to the `APP` list in `sw.js`. `npm test` fails if a file is missing from the list or if `BUILD` is out of date, so CI catches both.
 
+## Home-screen shortcuts
+
+The manifest lists two shortcuts, so long-pressing the installed icon on Android shows "Add expense" and "Add income".
+They open `frata.cc/#add` and `frata.cc/#income` (`js/shortcuts.js`), which start a new entry and clear the link so a
+reload doesn't open it again. iPhone has no manifest shortcuts: a Shortcuts-app action "Open URL" with the same link, added to
+the home screen, does the job. Real home-screen widgets (a balance, say) need a native app around Frata, which this isn't.
+
 ## Frata Plus unlock codes
 
 Plus is unlocked with a code, checked on the phone with no server: each code is signed with a private key
