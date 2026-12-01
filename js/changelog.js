@@ -7,7 +7,7 @@ export const CHANGELOG = [
     v: 23,
     date: '2026-12-01',
     items: [
-      'In History, By category and Trends (Frata Plus) can now show a week instead of a month: pick Month or Week at the top.',
+      'History can now show a week instead of a month: tap M or W next to the date. It works for the list, and for By category and Trends (Frata Plus).',
     ],
   },
   {

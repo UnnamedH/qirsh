@@ -20,16 +20,26 @@ import { $, MONTHS, addDays, dayLabel, esc } from '../util.js';
 
 const monthRange = (m) => ({ start: m, end: new Date(m.getFullYear(), m.getMonth() + 1, 1) });
 
-/** Whether History shows a week: only By category and Trends can; the list is always by month. */
-export const byWeek = () => hist.mode !== 'list' && hist.period === 'week' && hasPlus();
+/** Whether History shows a week instead of a month: one choice for the list, By category and Trends. */
+export const byWeek = () => hist.period === 'week';
 
 /** The days History covers now: the week shown, or the month. */
 const histRange = () => (byWeek() ? range('week', hist.week) : monthRange(hist.month));
 
+/** The month a week belongs to: today's month if the week holds today, otherwise the month of its middle day. */
+function monthOfWeek(day) {
+  const r = range('week', day);
+  const now = new Date();
+  const at = now >= r.start && now < r.end ? now : addDays(r.start, 3);
+  return new Date(at.getFullYear(), at.getMonth(), 1);
+}
+
+/** The month the monthly report covers: the one shown, or the one the week shown belongs to. */
+export const reportMonth = () => (byWeek() ? monthOfWeek(hist.week) : hist.month);
+
 /**
- * Keeps the month and the week pointing at the same time when History switches between them (the list,
- * or the Month/Week choice). `wasWeek` is what byWeek() said before the change. A week that holds today
- * goes with today's month, and today's month with today's week; any other goes by its middle day.
+ * Keeps the month and the week pointing at the same time when History switches between them. `wasWeek` is
+ * what byWeek() said before the change. This month goes to this week; any other month to its first week.
  */
 export function syncHistAnchor(wasWeek) {
   const isWeek = byWeek();
@@ -38,11 +48,7 @@ export function syncHistAnchor(wasWeek) {
   if (isWeek) {
     const inNow = hist.month.getFullYear() === now.getFullYear() && hist.month.getMonth() === now.getMonth();
     hist.week = inNow ? now : hist.month;
-    return;
-  }
-  const r = range('week', hist.week);
-  const at = now >= r.start && now < r.end ? now : addDays(r.start, 3);
-  hist.month = new Date(at.getFullYear(), at.getMonth(), 1);
+  } else hist.month = monthOfWeek(hist.week);
 }
 
 const short = (d) => MONTHS[d.getMonth()].slice(0, 3);
@@ -78,39 +84,45 @@ export function renderHistory() {
   const spent = sumIn(r, 'expense', null, dispCur(), acc),
     inc = sumIn(r, 'income', null, dispCur(), acc);
   let h = acc ? accountHead(acc) : '';
-  // Month or Week, for the two views that can show either. It sits by the arrows it changes.
-  if (hist.mode !== 'list' && hasPlus())
-    h +=
-      '<div class="seg period" role="group" aria-label="Period">' +
-      [
-        ['month', 'Month'],
-        ['week', 'Week'],
-      ]
-        .map(
-          ([k, l]) =>
-            '<button data-act="hperiod" data-v="' +
-            k +
-            '" aria-pressed="' +
-            ((k === 'week') === weekly) +
-            '">' +
-            l +
-            '</button>',
-        )
-        .join('') +
-      '</div>';
   const unit = weekly ? 'week' : 'month';
+  const dateText = weekly
+    ? weekLabel(r.start, r.start.getFullYear() !== new Date().getFullYear() || null)
+    : MONTHS[m.getMonth()] + ' ' + m.getFullYear();
+  // The date row: the arrows and the date, and the Month/Week choice by them (it covers all three tabs). The
+  // buttons say M and W to leave the date room on a narrow phone; their names are the whole words.
   h +=
     '<div class="month-switch"><button class="icon-btn" data-act="month" data-v="-1" aria-label="Previous ' +
     unit +
     '">' +
     ICON.left +
-    '</button><strong>' +
-    (weekly ? weekLabel(r.start, true) : MONTHS[m.getMonth()] + ' ' + m.getFullYear()) +
+    '</button><strong' +
+    // A long date (a week with the year on it) is set smaller, to stay on one line beside the choice.
+    (dateText.length > 14 ? ' class="long"' : '') +
+    '>' +
+    esc(dateText) +
     '</strong><button class="icon-btn" data-act="month" data-v="1" aria-label="Next ' +
     unit +
     '">' +
     ICON.right +
-    '</button></div>';
+    '</button><div class="seg period" role="group" aria-label="Show by">' +
+    [
+      ['month', 'M', 'Month'],
+      ['week', 'W', 'Week'],
+    ]
+      .map(
+        ([k, l, name]) =>
+          '<button data-act="hperiod" data-v="' +
+          k +
+          '" aria-pressed="' +
+          ((k === 'week') === weekly) +
+          '" aria-label="' +
+          name +
+          '">' +
+          l +
+          '</button>',
+      )
+      .join('') +
+    '</div></div>';
   h +=
     '<div class="stats"><div class="stat"><span class="label">Spent</span><span class="amt">' +
     fmtTotal(spent) +
@@ -140,14 +152,14 @@ export function renderHistory() {
     '</div>';
   if (hist.mode === 'chart') {
     h += hasPlus()
-      ? spendingChart(r, acc, weekly ? 'week' : 'month')
+      ? spendingChart(r, acc, unit)
       : plusTeaser('Spending by category', 'See where this month’s money went, as a chart.');
     $('#v-history').innerHTML = h;
     return;
   }
   if (hist.mode === 'trends') {
     h += hasPlus()
-      ? trendsView(weekly ? hist.week : m, acc, weekly ? 'week' : 'month')
+      ? trendsView(weekly ? hist.week : m, acc, unit)
       : plusTeaser(
           'Trends',
           'See how your spending moves from month to month or week to week, and what changed since the last one.',
@@ -221,7 +233,9 @@ export function historyList(txs) {
     return (
       '<div class="list"><p class="empty">Nothing here for ' +
       (hist.account ? esc(accName(hist.account)) + ' ' : '') +
-      'this month.</p></div>'
+      'this ' +
+      (byWeek() ? 'week' : 'month') +
+      '.</p></div>'
     );
   let h = '',
     cur = null,

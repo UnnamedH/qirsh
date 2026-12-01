@@ -75,11 +75,12 @@ test('the chart and Trends are as accessible as the list: the bars are a picture
   }
   // By week too: the Month/Week choice and the week's arrows are named, and the bars are still a picture.
   await page.click('[data-act=hperiod][data-v=week]');
-  for (const mode of ['chart', 'trends']) {
+  for (const mode of ['list', 'chart', 'trends']) {
     await page.click(`[data-act=hmode][data-v=${mode}]`);
     expect(await problems(page), mode + ' by week').toEqual([]);
   }
-  await expect(page.locator('.period')).toHaveAccessibleName('Period');
+  await expect(page.locator('.period')).toHaveAccessibleName('Show by');
+  await expect(page.locator('[data-act=hperiod][data-v=week]')).toHaveAccessibleName('Week');
   await expect(page.locator('.trend-bars')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.trends select')).toHaveAccessibleName('Category');
 });
