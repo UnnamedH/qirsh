@@ -90,7 +90,7 @@ import {
 } from './ui/ui-state.js';
 import { isSampleBudget, isSampleTx } from './sample.js';
 import { $, addDays, firstGlyph, uid, ymd } from './util.js';
-import { byWeek, historyList, historyTxs, syncHistAnchor } from './views/history.js';
+import { byWeek, historyList, historyTxs, reportMonth, syncHistAnchor } from './views/history.js';
 
 /* Shows a tab, from the tab bar or at the end of a swipe. */
 function goTab(v) {
@@ -719,13 +719,10 @@ document.addEventListener('click', (e) => {
       else hist.month = new Date(hist.month.getFullYear(), hist.month.getMonth() + +v, 1);
       render();
       break;
-    case 'hmode': {
-      const was = byWeek();
+    case 'hmode':
       hist.mode = v;
-      syncHistAnchor(was);
       render();
       break;
-    }
     case 'hperiod': {
       const was = byWeek();
       hist.period = v === 'week' ? 'week' : 'month';
@@ -893,10 +890,10 @@ document.addEventListener('click', (e) => {
       exportSave();
       break;
     case 'reportXlsx':
-      saveFile(monthlyWorkbook(hist.month), reportName(hist.month));
+      saveFile(monthlyWorkbook(reportMonth()), reportName(reportMonth()));
       break;
     case 'reportCsv':
-      saveFile(monthlyCsv(hist.month), csvName(hist.month));
+      saveFile(monthlyCsv(reportMonth()), csvName(reportMonth()));
       break;
     case 'reloadApp':
       location.reload();
