@@ -208,3 +208,15 @@ test('opening an account shows this week again', async ({ page }) => {
   await page.locator('[data-act=accView]').first().click();
   await expect(heading(page)).toHaveText('9–15 Nov');
 });
+
+test('tapping a week’s bar opens that week’s entries', async ({ page }) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await open(page, 'trends');
+  await week(page);
+  await page.locator('.trend-col').nth(4).click(); // the week of 2 November
+  await expect(heading(page)).toHaveText('2–8 Nov');
+  await expect(page.locator('[data-act=hmode][data-v=list]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#histList .row')).toHaveCount(3); // 2, 4 and 7 November
+  await expect(page.locator('[data-act=hperiod][data-v=week]')).toHaveAttribute('aria-pressed', 'true');
+});

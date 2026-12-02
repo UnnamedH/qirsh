@@ -17,7 +17,7 @@ import { hasPlus } from '../plus.js';
 import { state } from '../state.js';
 import { rowSub, txAmt, txGlyph, txTitle } from '../ui/format.js';
 import { hist } from '../ui/ui-state.js';
-import { $, MONTHS, addDays, dayLabel, esc } from '../util.js';
+import { $, MONTHS, addDays, dayLabel, esc, ymd } from '../util.js';
 
 const monthRange = (m) => ({ start: m, end: new Date(m.getFullYear(), m.getMonth() + 1, 1) });
 
@@ -468,6 +468,9 @@ function trendsView(m, acc, unit) {
           '<div class="trend-col' +
           (x.partial ? ' partial' : '') +
           (x.empty ? ' none' : '') +
+          // A bar with something in it opens that period's entries. It isn't a button: the bars are only a picture, and
+          // the rows below are the keyboard and screen reader way in to the same place.
+          (x.spent > 0 ? ' open" data-act="trendOpen" data-v="' + ymd(x.start) : '') +
           // The bar's height is a share of the slot above the label, so the tallest bar can really reach the top.
           '"><div class="trend-slot"><div class="trend-bar" style="height:' +
           Math.max(x.spent > 0 ? 3 : 0, +((x.spent / max) * 100).toFixed(1)) +
@@ -476,7 +479,12 @@ function trendsView(m, acc, unit) {
           '</span></div>',
       )
       .join('') +
-    '</div>';
+    '</div>' +
+    '<p class="note trend-hint">Tap a ' +
+    unit +
+    ' to see its ' +
+    (cat ? esc(catOf(cat).name) + ' ' : '') +
+    'entries.</p>';
   h += '<div class="trend-facts">';
   if (average != null)
     h +=
@@ -511,7 +519,10 @@ function trendsView(m, acc, unit) {
       .reverse()
       .map(
         (x) =>
-          '<div class="row"><span class="row-main"><span class="row-title">' +
+          (x.spent > 0
+            ? '<button class="row" data-act="trendOpen" data-v="' + ymd(x.start) + '">'
+            : '<div class="row">') +
+          '<span class="row-main"><span class="row-title">' +
           (weekly ? weekLabel(x.start) : short(x.start)) +
           tail(weekly ? addDays(x.start, 6) : x.start) +
           (x.partial ? ' <span class="muted">(so far)</span>' : '') +
@@ -522,7 +533,7 @@ function trendsView(m, acc, unit) {
           (x.earned == null
             ? ''
             : '<span class="amt in priv">' + (x.earned > 0 ? '+' + fmtTotal(x.earned) : '') + '</span>') +
-          '</div>',
+          (x.spent > 0 ? '</button>' : '</div>'),
       )
       .join('') +
     '</div>';

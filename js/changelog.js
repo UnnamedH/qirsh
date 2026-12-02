@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 25,
+    date: '2026-12-02',
+    items: [
+      'In History → Trends, tap a bar (or a month or week in the list) to see its entries. With one category chosen, you get just that category’s entries.',
+    ],
+  },
+  {
     v: 24,
     date: '2026-12-02',
     items: [
