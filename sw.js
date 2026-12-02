@@ -10,7 +10,7 @@
  * then offers to reload. Run `npm run stamp` after changing app files; tests/precache.spec.js
  * fails if BUILD is out of date or a file is missing from APP.
  */
-const BUILD = '17c086ca0662';
+const BUILD = '6a3722ccedbc';
 const CACHE = 'qirsh-' + BUILD;
 const APP = [
   './',
