@@ -1,4 +1,5 @@
 /* The accounts and categories a new user starts with. */
+import { DEFAULT_COLOURS } from './core/colors.js';
 
 /* Where feedback and bug reports go (Settings → Feedback & bugs). */
 export const CONTACT = { email: 'support@frata.cc' };
@@ -52,6 +53,6 @@ export const DEFAULT_CATS = [
   ['side', 'Side work', 'income', '🛠️'],
   ['gift-in', 'Gift', 'income', '💝'],
   ['other-in', 'Other income', 'income', '💰'],
-].map(([id, name, type, icon]) => ({ id, name, type, icon }));
+].map(([id, name, type, icon]) => ({ id, name, type, icon, color: DEFAULT_COLOURS[id] }));
 
 export const PROTECTED = ['other', 'other-in'];

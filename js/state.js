@@ -1,5 +1,6 @@
 /* The saved app state: shape, loading, saving and repairing data from older versions or backups. */
 import { DEFAULT_ACCOUNTS, DEFAULT_CATS, PROTECTED } from './config.js';
+import { withColours } from './core/colors.js';
 import { MAX_RECURRING, isYmd } from './core/recurring.js';
 import { sampleState } from './sample.js';
 import { parseYmd } from './util.js';
@@ -158,6 +159,8 @@ export function normalize(s) {
         return x;
       })
     : b.categories;
+  // Each category's colour is kept with it; older data and backups get theirs here, the rest are left alone.
+  out.categories = withColours(out.categories);
   PROTECTED.forEach((id) => {
     if (!out.categories.some((c) => c.id === id))
       out.categories.push(

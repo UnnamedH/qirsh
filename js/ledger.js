@@ -15,6 +15,7 @@ export const range = (period, ref) => core.range(period, ref, state.settings.wee
  * Total spending ('expense') or income ('income') in a date range, optionally for one category, in
  * `cur`. Each entry counts at the rate saved on it, so the total doesn't move when the app's rate does.
  */
+export const spendEntries = (r, catId, account) => core.spendEntries(state, r, catId, account);
 export const sumIn = (r, type, catId, cur, account) => core.sumIn(state, r, type, catId, cur, account);
 
 export const sumUSD = (r, type, catId) => core.sumUSD(state, r, type, catId);

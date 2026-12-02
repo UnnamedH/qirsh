@@ -160,6 +160,35 @@ export function spendByCategory(state, r, cur, account) {
 }
 
 /**
+ * The entries behind one slice of `spendByCategory`: the same ones `sumIn` adds up, so the list always
+ * matches the slice. That is expenses in the category, plus closed advances whose unpaid rest was kept as
+ * spending in it. `catId` null is the "no known category" slice. Newest first.
+ * @param {import("./types.js").CoreState} state
+ * @param {import("./types.js").Range} r
+ * @param {string | null} catId
+ * @param {string | null} [account]
+ * @returns {import("./types.js").Tx[]}
+ */
+export function spendEntries(state, r, catId, account) {
+  const known = new Set(state.categories.filter((c) => c.type !== 'income').map((c) => c.id));
+  const matches = (/** @type {string | undefined} */ id) =>
+    catId == null ? !known.has(id || '') : id === catId;
+  const out = state.tx.filter((t) => {
+    if (account && (t.account || 'wallet') !== account) return false;
+    if (t.type === 'advance')
+      return (
+        !!t.closed &&
+        !!t.keptCat &&
+        matches(t.keptCat) &&
+        inRange({ date: t.closedOn || t.date }, r) &&
+        leftIn(state, t, 'USD') > 0.005
+      );
+    return t.type === 'expense' && matches(t.categoryId) && inRange(t, r);
+  });
+  return out.sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+/**
  * @param {import("./types.js").CoreState} state
  * @param {string | undefined} id
  */

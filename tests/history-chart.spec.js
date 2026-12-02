@@ -14,7 +14,7 @@ test('By category shows the month’s spending as slices that add up to what was
   const rows = page.locator('.pie-legend .pie-row');
   const n = await rows.count();
   expect(n).toBeGreaterThan(1);
-  expect(n).toBeLessThanOrEqual(7);
+  expect(n).toBeLessThanOrEqual(13); // every category has its own slice
   // One slice per legend row, and the shares add up to the whole ring.
   await expect(page.locator('.pie circle')).toHaveCount(n);
   const share = await page.evaluate(() =>
@@ -23,13 +23,12 @@ test('By category shows the month’s spending as slices that add up to what was
       0,
     ),
   );
-  expect(share).toBeCloseTo(100, 1);
+  expect(share + n * 0.6).toBeCloseTo(100, 1); // each slice leaves a small gap before the next
   // Biggest first.
   const amounts = await page.evaluate(() =>
     [...document.querySelectorAll('.pie-legend .amt')].map((e) => +e.textContent.replace(/[^\d.]/g, '')),
   );
-  const named = amounts.slice(0, amounts.length - (n === 7 ? 1 : 0));
-  expect([...named].sort((a, b) => b - a)).toEqual(named);
+  expect([...amounts].sort((a, b) => b - a)).toEqual(amounts);
 
   // The list comes back with its filters.
   await page.click('[data-act=hmode][data-v=list]');

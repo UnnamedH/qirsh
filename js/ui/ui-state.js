@@ -15,6 +15,8 @@ export const hist = {
   // always by month (see byWeek in views/history.js).
   period: 'month',
   week: new Date(),
+  // By category: the slice picked (a category's id, or '~' for uncategorised), or null for none.
+  pie: null,
   // Trends: how many months (or weeks) to show, and the one category to follow (null for all spending).
   span: 6,
   cat: null,

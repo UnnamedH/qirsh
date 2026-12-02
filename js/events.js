@@ -54,6 +54,7 @@ import {
 import { markPriceTipDone } from './sheets/demo.js';
 import { setNewsList } from './sheets/news.js';
 import { afterRepay, repayForm, saveRepay } from './sheets/payback.js';
+import { pickColour } from './core/colors.js';
 import { openFromLink } from './shortcuts.js';
 import { closeSheet, drawSheet, focusSoon, form, openSheet, setForm, sheetKind } from './sheets/sheet.js';
 import {
@@ -723,6 +724,11 @@ document.addEventListener('click', (e) => {
       hist.mode = v;
       render();
       break;
+    case 'pieSel':
+      // Tapping the picked slice again lets it go.
+      hist.pie = hist.pie === id ? null : id;
+      render();
+      break;
     case 'hperiod': {
       const was = byWeek();
       hist.period = v === 'week' ? 'week' : 'month';
@@ -765,8 +771,14 @@ document.addEventListener('click', (e) => {
         break;
       }
       const ic = firstGlyph($('#newCatIcon').value.trim());
+      // It takes a colour of its own now (the emoji picks where to start), since commit() doesn't repair data.
+      const type = $('#newCatType').value;
+      const taken = state.categories.filter((c) => c.type === type).map((c) => c.color);
       state.categories.push(
-        Object.assign({ id: 'c' + uid(), name: n, type: $('#newCatType').value }, ic ? { icon: ic } : {}),
+        Object.assign(
+          { id: 'c' + uid(), name: n, type, color: pickColour(ic || n, taken) },
+          ic ? { icon: ic } : {},
+        ),
       );
       commit();
       toast('Added ' + n);
@@ -781,6 +793,7 @@ document.addEventListener('click', (e) => {
       setArmed(null);
       const c = catOf(id);
       if (!c) break;
+      if (hist.pie === id) hist.pie = null;
       const to = c.type === 'expense' ? 'other' : 'other-in';
       state.tx.forEach((t) => {
         if (t.categoryId === id) t.categoryId = to;

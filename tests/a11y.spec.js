@@ -83,6 +83,11 @@ test('the chart and Trends are as accessible as the list: the bars are a picture
   await expect(page.locator('[data-act=hperiod][data-v=week]')).toHaveAccessibleName('Week');
   await expect(page.locator('.trend-bars')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.trends select')).toHaveAccessibleName('Category');
+  // A picked slice: its legend row says it is pressed, and nothing in the ring is unnamed.
+  await page.click('[data-act=hmode][data-v=chart]');
+  await page.locator('.pie-row').first().click();
+  await expect(page.locator('.pie-row').first()).toHaveAttribute('aria-pressed', 'true');
+  expect(await problems(page), 'a slice picked').toEqual([]);
 });
 
 test('the Due card, the Recurring page and its sheet have named controls and labelled fields', async ({

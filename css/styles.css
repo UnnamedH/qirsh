@@ -80,6 +80,19 @@ img {
   --f-body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --f-num: 'Geist Mono', ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
   --r: 14px;
+  /* Category colours (js/core/colors.js): a slot each, the same on every screen. */
+  --cat-0: #257de0;
+  --cat-1: #f47230;
+  --cat-2: #00b894;
+  --cat-3: #f2a600;
+  --cat-4: #ee7fac;
+  --cat-5: #008a17;
+  --cat-6: #6a4ce2;
+  --cat-7: #ec4647;
+  --cat-8: #12a4c8;
+  --cat-9: #a8693b;
+  --cat-10: #c13fa8;
+  --cat-11: #8db300;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -98,6 +111,18 @@ img {
     --bad: #e57f76;
     --bad-soft: #3a1f1c;
     --scrim: rgba(0, 0, 0, 0.55);
+    --cat-0: #338ced;
+    --cat-1: #e76624;
+    --cat-2: #00a888;
+    --cat-3: #d28e05;
+    --cat-4: #e24d8b;
+    --cat-5: #0aac23;
+    --cat-6: #9887ef;
+    --cat-7: #eb6263;
+    --cat-8: #16a3c6;
+    --cat-9: #c07a48;
+    --cat-10: #d65bbd;
+    --cat-11: #86ab00;
     color-scheme: dark;
   }
 }
@@ -117,6 +142,18 @@ img {
   --bad: #e57f76;
   --bad-soft: #3a1f1c;
   --scrim: rgba(0, 0, 0, 0.55);
+  --cat-0: #338ced;
+  --cat-1: #e76624;
+  --cat-2: #00a888;
+  --cat-3: #d28e05;
+  --cat-4: #e24d8b;
+  --cat-5: #0aac23;
+  --cat-6: #9887ef;
+  --cat-7: #eb6263;
+  --cat-8: #16a3c6;
+  --cat-9: #c07a48;
+  --cat-10: #d65bbd;
+  --cat-11: #86ab00;
   color-scheme: dark;
 }
 
@@ -671,47 +708,62 @@ main .wrap {
   border-radius: 50%;
   flex: none;
 }
-.pie .pie-0 {
-  stroke: var(--accent);
+.pie circle,
+.pie-dot {
+  --c: #98a0a8;
 }
-.pie .pie-1 {
-  stroke: #d99a3c;
+.pie circle {
+  stroke: var(--c);
 }
-.pie .pie-2 {
-  stroke: #4f86e0;
+.pie-dot {
+  background: var(--c);
 }
-.pie .pie-3 {
-  stroke: #d0607a;
+/* A slice or its legend row can be picked: the picked slice grows and the rest fade back. */
+.pie circle[data-act] {
+  cursor: pointer;
+  transition:
+    opacity 0.15s,
+    stroke-width 0.15s;
 }
-.pie .pie-4 {
-  stroke: #8a76c8;
+.pie.has-sel circle {
+  opacity: 0.28;
 }
-.pie .pie-5 {
-  stroke: #2fa39b;
+.pie.has-sel circle.sel {
+  opacity: 1;
+  stroke-width: 8;
 }
-.pie .pie-rest {
-  stroke: #98a0a8;
+/* The middle sits over the ring, so it must let taps through to the slices. */
+.pie-total {
+  pointer-events: none;
+  padding: 0 24%;
+  text-align: center;
 }
-.pie-dot.pie-0 {
-  background: var(--accent);
+.pie-pick-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.pie-dot.pie-1 {
-  background: #d99a3c;
+.pie-total .pct {
+  font-size: 26px;
+  line-height: 1.1;
 }
-.pie-dot.pie-2 {
-  background: #4f86e0;
+button.pie-row {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  margin: 0 -8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
 }
-.pie-dot.pie-3 {
-  background: #d0607a;
-}
-.pie-dot.pie-4 {
-  background: #8a76c8;
-}
-.pie-dot.pie-5 {
-  background: #2fa39b;
-}
-.pie-dot.pie-rest {
-  background: #98a0a8;
+button.pie-row[aria-pressed='true'] {
+  background: var(--accent-soft);
 }
 .ring {
   width: 18px;
@@ -1187,8 +1239,10 @@ button.row:first-child {
   gap: 4px;
 }
 .month-switch strong {
-  font-size: 17px;
+  /* Smaller on a narrow phone, so a month and its year stay on one line beside the M/W choice. */
+  font-size: clamp(14px, 4.6vw, 17px);
   font-weight: 600;
+  white-space: nowrap;
 }
 .filters {
   display: flex;

@@ -8,6 +8,7 @@ import {
   periodTrend,
   range,
   spendByCategory,
+  spendEntries,
   sumIn,
 } from '../ledger.js';
 import { dispCur, entryValueIn, fmt, fmtTotal } from '../money.js';
@@ -291,65 +292,119 @@ const plusTeaser = (title, text) =>
   ' It’s part of Frata Plus.</p>' +
   '<div class="btn-row"><button class="btn primary" data-act="plusOpen">Get Frata Plus</button></div></div>';
 
-/* Slices beyond this many are added up as "Everything else", so the chart stays readable. */
-const SLICES = 6;
+/* The category colour's slot, as a style that sets the colour variable the chart's CSS reads. */
+const slotStyle = (id) => {
+  const c = id && catOf(id);
+  return c && Number.isInteger(c.color) ? ' style="--c:var(--cat-' + c.color + ')"' : '';
+};
 
-/* The month's (or week's) spending as a ring split by category, biggest first, with a legend. Each slice is a
-   circle drawn as a dash of its share of the ring (a circle of circumference 100), like the budget rings. */
+/* Tapping a slice (or its row in the legend) selects the uncategorised slice by this id. */
+const NONE = '~';
+const idOf = (x) => (x.id == null ? NONE : x.id);
+const realId = (id) => (id === NONE ? null : id);
+
+/* The period's spending as a ring split by category, biggest first, with a legend. Every category has its own
+   colour, the same in every month and week (js/core/colors.js). Tap a slice or its legend row to pick it: it
+   stands out, the middle says its share, and below the chart are the entries it adds up. Each slice is a circle
+   drawn as a dash of its share of the ring (a circle of circumference 100), like the budget rings. */
 function spendingChart(r, acc, unit) {
   const cur = dispCur();
-  let parts = spendByCategory(r, cur, acc);
-  if (!parts.length) return '<div class="list"><p class="empty">No spending this ' + unit + '.</p></div>';
-  if (parts.length > SLICES + 1)
-    parts = parts
-      .slice(0, SLICES)
-      .concat([{ id: 'rest', total: parts.slice(SLICES).reduce((s, x) => s + x.total, 0) }]);
+  const parts = spendByCategory(r, cur, acc);
+  const pick = hist.pie;
+  if (!parts.length && pick == null)
+    return '<div class="list"><p class="empty">No spending this ' + unit + '.</p></div>';
   const total = parts.reduce((s, x) => s + x.total, 0);
   const label = (id) => {
-    if (id === 'rest') return 'Everything else';
-    const c = id && catOf(id);
+    if (id === NONE) return 'Uncategorised';
+    const c = catOf(id);
     return c ? (c.icon ? c.icon + ' ' : '') + c.name : 'Uncategorised';
   };
+  // The chosen slice is drawn last, so it sits on top of its neighbours.
+  const order = parts.filter((x) => idOf(x) !== pick).concat(parts.filter((x) => idOf(x) === pick));
   let at = 0;
-  const slices = parts
-    .map((x, i) => {
+  const offsets = new Map();
+  parts.forEach((x) => {
+    offsets.set(idOf(x), at);
+    at += (x.total / total) * 100;
+  });
+  const slices = order
+    .map((x) => {
       const share = (x.total / total) * 100;
-      const dash =
-        '<circle class="pie-' +
-        (x.id === 'rest' ? 'rest' : i) +
-        '" cx="21" cy="21" r="15.9155" stroke-dasharray="' +
-        share.toFixed(3) +
+      // A small gap between slices, so neighbours never run together.
+      const dash = parts.length > 1 ? Math.max(share - 0.6, 0.2) : share;
+      return (
+        '<circle data-act="pieSel" data-id="' +
+        esc(idOf(x)) +
+        '"' +
+        (idOf(x) === pick ? ' class="sel"' : '') +
+        slotStyle(realId(idOf(x))) +
+        ' cx="21" cy="21" r="15.9155" stroke-dasharray="' +
+        dash.toFixed(3) +
         ' ' +
-        (100 - share).toFixed(3) +
+        (100 - dash).toFixed(3) +
         '" stroke-dashoffset="' +
-        (25 - at).toFixed(3) +
-        '"/>';
-      at += share;
-      return dash;
+        (25 - offsets.get(idOf(x))).toFixed(3) +
+        '"/>'
+      );
     })
     .join('');
-  return (
-    '<div class="card pie-card"><div class="pie"><svg viewBox="0 0 42 42" role="img" aria-label="Spending by category">' +
+  const chosen = pick != null ? parts.find((x) => idOf(x) === pick) : null;
+  const middle =
+    pick != null
+      ? '<span class="label pie-pick-name">' +
+        esc(label(pick)) +
+        '</span><strong class="pct">' +
+        (chosen && total ? Math.round((chosen.total / total) * 100) : 0) +
+        '%</strong><span class="amt priv">' +
+        fmtTotal(chosen ? chosen.total : 0) +
+        '</span>'
+      : '<span class="label">Spent</span><strong class="amt priv">' + fmtTotal(total) + '</strong>';
+  let h =
+    '<div class="card pie-card"><div class="pie' +
+    (pick != null ? ' has-sel' : '') +
+    '"><svg viewBox="0 0 42 42" role="img" aria-label="Spending by category">' +
     slices +
-    '</svg><div class="pie-total"><span class="label">Spent</span><strong class="amt priv">' +
-    fmtTotal(total) +
-    '</strong></div></div><div class="pie-legend">' +
+    '</svg><div class="pie-total" aria-live="polite">' +
+    middle +
+    '</div></div><div class="pie-legend">' +
     parts
       .map(
-        (x, i) =>
-          '<div class="pie-row"><i class="pie-dot pie-' +
-          (x.id === 'rest' ? 'rest' : i) +
-          '"></i><span class="pie-name">' +
-          esc(label(x.id)) +
+        (x) =>
+          '<button class="pie-row" data-act="pieSel" data-id="' +
+          esc(idOf(x)) +
+          '" aria-pressed="' +
+          (idOf(x) === pick) +
+          '"><i class="pie-dot"' +
+          slotStyle(realId(idOf(x))) +
+          '></i><span class="pie-name">' +
+          esc(label(idOf(x))) +
           '</span><span class="amt priv">' +
           fmtTotal(x.total) +
           '</span><span class="pie-pct">' +
           Math.round((x.total / total) * 100) +
-          '%</span></div>',
+          '%</span></button>',
       )
       .join('') +
-    '</div></div>'
-  );
+    '</div></div>';
+  if (pick != null) {
+    const txs = spendEntries(r, realId(pick), acc);
+    h +=
+      '<div class="sec"><h3 class="terms-h">' +
+      esc(label(pick)) +
+      ' · ' +
+      txs.length +
+      (txs.length === 1 ? ' entry' : ' entries') +
+      '</h3>' +
+      (txs.length
+        ? historyList(txs)
+        : '<div class="list"><p class="empty">No ' +
+          esc(pick === NONE ? 'uncategorised' : (catOf(pick) || { name: 'uncategorised' }).name) +
+          ' spending this ' +
+          unit +
+          '.</p></div>') +
+      '</div>';
+  }
+  return h;
 }
 
 const catLabel = (id) => {
