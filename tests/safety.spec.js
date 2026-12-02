@@ -173,7 +173,13 @@ test('a malformed backup imports without breaking the app', async ({ page }) => 
   expect(s.rate).toBe(89500);
   expect(s.tx.map((t) => t.id)).toEqual(['ok']);
   expect(s.budgets).toEqual([]);
-  expect(s.categories.find((c) => c.id === 'food')).toEqual({ id: 'food', name: 'Food', type: 'expense' });
+  // Food comes back with the colour every Food has, the broken icon dropped.
+  expect(s.categories.find((c) => c.id === 'food')).toEqual({
+    id: 'food',
+    name: 'Food',
+    type: 'expense',
+    color: 1,
+  });
 
   await page.reload();
   await page.waitForFunction(() => window.__qirsh);
