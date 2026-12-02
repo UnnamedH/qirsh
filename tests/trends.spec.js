@@ -130,3 +130,45 @@ test('amounts blur with the eye', async ({ page }) => {
   await expect(page.locator('.trend-facts .amt').first()).toHaveCSS('filter', /blur/);
   await expect(page.locator('.trend-list .amt').first()).toHaveCSS('filter', /blur/);
 });
+
+test('bars are drawn in proportion, even when the months are close to the biggest', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-12T12:00:00') });
+  await openApp(page);
+  await page.evaluate(() => {
+    const s = window.__qirsh.state;
+    const e = (date, amount) => ({
+      id: 'x' + date,
+      type: 'expense',
+      date,
+      createdAt: 1,
+      amount,
+      currency: 'USD',
+      categoryId: 'food',
+      account: 'wallet',
+      rate: s.rate,
+    });
+    // 300, 310, 290, 305 and 320: all within 10% of the biggest, which used to be drawn the same height.
+    s.tx = [
+      e('2026-06-05', 150),
+      e('2026-07-05', 300),
+      e('2026-08-05', 310),
+      e('2026-09-05', 290),
+      e('2026-10-05', 320),
+      e('2026-11-05', 305),
+    ];
+  });
+  await unlockPlus(page);
+  await toTrends(page);
+  const heights = await page
+    .locator('.trend-bar')
+    .evaluateAll((bars) => bars.map((b) => b.getBoundingClientRect().height));
+  const slot = await page
+    .locator('.trend-slot')
+    .first()
+    .evaluate((s) => s.getBoundingClientRect().height);
+  const spent = [150, 300, 310, 290, 320, 305];
+  // The tallest reaches the top of its slot, and every bar is its share of that.
+  expect(heights[4]).toBeCloseTo(slot, 0);
+  heights.forEach((h, i) => expect(h).toBeCloseTo((spent[i] / 320) * slot, 0));
+  expect(new Set(heights.map((h) => Math.round(h))).size).toBe(spent.length);
+});
