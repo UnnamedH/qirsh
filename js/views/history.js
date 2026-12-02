@@ -468,9 +468,10 @@ function trendsView(m, acc, unit) {
           '<div class="trend-col' +
           (x.partial ? ' partial' : '') +
           (x.empty ? ' none' : '') +
-          '"><div class="trend-bar" style="height:' +
-          Math.max(x.spent > 0 ? 3 : 0, Math.round((x.spent / max) * 100)) +
-          '%"></div><span>' +
+          // The bar's height is a share of the slot above the label, so the tallest bar can really reach the top.
+          '"><div class="trend-slot"><div class="trend-bar" style="height:' +
+          Math.max(x.spent > 0 ? 3 : 0, +((x.spent / max) * 100).toFixed(1)) +
+          '%"></div></div><span>' +
           bar(x.start) +
           '</span></div>',
       )

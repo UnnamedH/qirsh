@@ -563,10 +563,17 @@ main .wrap {
   font-size: 11px;
   color: var(--muted);
 }
+.trend-slot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+/* The bar is laid over the slot, so its percentage is of the slot's height and is never squeezed by the label. */
 .trend-bar {
+  position: absolute;
+  inset: auto 0 0;
   background: var(--accent);
   border-radius: 4px 4px 0 0;
-  min-height: 0;
 }
 .trend-col.partial .trend-bar {
   background: var(--accent-soft);
