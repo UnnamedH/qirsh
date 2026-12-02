@@ -217,3 +217,61 @@ test('deleting the picked category lets go of it', async ({ page }) => {
   await expect(page.locator('.pie')).toBeVisible();
   await expect(page.locator('.pie')).not.toHaveClass(/has-sel/);
 });
+
+test('you can choose a category’s colour yourself, and the chart, the choice and a reload all agree', async ({
+  page,
+}) => {
+  await setUp(page);
+  await page.click('.tabs [data-act=nav][data-v=settings]');
+  await page.click('[data-act=setPage][data-v=categories]');
+  const dot = page.locator('[data-act=catColour][data-id=food]');
+  await expect(dot).toHaveAccessibleName('Colour for Food: Orange');
+  await expect(dot).toHaveAttribute('aria-expanded', 'false');
+  await dot.click();
+  await expect(dot).toHaveAttribute('aria-expanded', 'true');
+  const choices = page.locator('.cat-swatches [data-act=setCatColour]');
+  await expect(choices).toHaveCount(12);
+  await expect(page.locator('.cat-swatches [aria-label=Orange]')).toHaveAttribute('aria-pressed', 'true');
+  // A colour another spending category has is said so, but can still be picked.
+  await expect(page.locator('.cat-swatches [aria-label="Brown, also used by Coffee"]')).toBeVisible();
+  // Tapping the dot again closes the choices.
+  await dot.click();
+  await expect(choices).toHaveCount(0);
+  await dot.click();
+  await page.locator('.cat-swatches [aria-label^=Violet]').click();
+  await expect(choices).toHaveCount(0);
+  await expect(dot).toHaveAccessibleName('Colour for Food: Violet');
+  expect(await page.evaluate(() => window.__qirsh.state.categories.find((c) => c.id === 'food').color)).toBe(
+    6,
+  );
+  // The chart uses it, and it stays after a reload.
+  await page.click('.tabs [data-act=nav][data-v=history]');
+  await page.click('[data-act=hmode][data-v=chart]');
+  expect(await colourOf(page, 'food')).toContain('--cat-6');
+  await page.reload();
+  await page.waitForFunction(() => window.__qirsh);
+  expect(await page.evaluate(() => window.__qirsh.state.categories.find((c) => c.id === 'food').color)).toBe(
+    6,
+  );
+});
+
+test('two categories can share a colour if you want, and picking another is the only thing that moves it', async ({
+  page,
+}) => {
+  await setUp(page);
+  await page.click('.tabs [data-act=nav][data-v=settings]');
+  await page.click('[data-act=setPage][data-v=categories]');
+  await page.click('[data-act=catColour][data-id=coffee]');
+  await page.locator('.cat-swatches [aria-label="Orange, also used by Food"]').click();
+  const colours = await page.evaluate(() => {
+    const c = window.__qirsh.state.categories;
+    return [c.find((x) => x.id === 'food').color, c.find((x) => x.id === 'coffee').color];
+  });
+  expect(colours).toEqual([1, 1]);
+  await page.reload();
+  await page.waitForFunction(() => window.__qirsh);
+  const after = await page.evaluate(() =>
+    window.__qirsh.state.categories.filter((x) => ['food', 'coffee'].includes(x.id)).map((x) => x.color),
+  );
+  expect(after).toEqual([1, 1]);
+});

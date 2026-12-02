@@ -2,6 +2,7 @@
 import { APP_VERSION } from '../changelog.js';
 import { MAIN, MAX_ACCOUNTS, MAX_NAME, accounts } from '../accounts.js';
 import { PROTECTED, REPO_URL } from '../config.js';
+import { COLOUR_NAMES } from '../core/colors.js';
 import { feedbackButtons } from '../sheets/feedback.js';
 import { supportButtons } from '../sheets/support.js';
 import { plusStatus } from '../sheets/plus.js';
@@ -344,6 +345,36 @@ function accountsPage() {
   );
 }
 
+/* The twelve colours to choose from for one category. One another category of the same kind already has is marked,
+   so it is easy to avoid, but nothing stops two sharing. */
+function colourChoices(c, list) {
+  return (
+    '<div class="swatches cat-swatches" role="group" aria-label="Colour for ' +
+    esc(c.name) +
+    '">' +
+    COLOUR_NAMES.map((name, slot) => {
+      const other = list.find((x) => x.id !== c.id && x.color === slot);
+      return (
+        '<button class="swatch' +
+        (other ? ' shared' : '') +
+        '" style="--c:var(--cat-' +
+        slot +
+        ')" data-act="setCatColour" data-id="' +
+        esc(c.id) +
+        '" data-v="' +
+        slot +
+        '" aria-pressed="' +
+        (c.color === slot) +
+        '" aria-label="' +
+        name +
+        (other ? ', also used by ' + esc(other.name) : '') +
+        '"></button>'
+      );
+    }).join('') +
+    '</div>'
+  );
+}
+
 /* Settings → Categories: names and emojis, and with Edit, the order and deleting. */
 function categoriesPage() {
   const used = (id) => state.tx.filter((t) => t.categoryId === id).length;
@@ -363,7 +394,17 @@ function categoriesPage() {
           list
             .map(
               (c, i) =>
-                '<div class="cat-row"><input class="input emoji" data-caticon="' +
+                '<div class="cat-row"><button class="cat-dot" data-act="catColour" data-id="' +
+                esc(c.id) +
+                '" style="--c:var(--cat-' +
+                c.color +
+                ')" aria-expanded="' +
+                (setUi.colourFor === c.id) +
+                '" aria-label="Colour for ' +
+                esc(c.name) +
+                ': ' +
+                COLOUR_NAMES[c.color] +
+                '"></button><input class="input emoji" data-caticon="' +
                 esc(c.id) +
                 '" value="' +
                 esc(c.icon || '') +
@@ -380,6 +421,7 @@ function categoriesPage() {
                 // Moving and deleting only show while editing, so the list is just the names.
                 (setUi.catEdit ? catTools(c, i, list) : '') +
                 '</div>' +
+                (setUi.colourFor === c.id ? colourChoices(c, list) : '') +
                 (armed === 'cat:' + c.id
                   ? '<p class="note" style="color:var(--bad)">Tap the bin again to delete.' +
                     (used(c.id)

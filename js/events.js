@@ -54,7 +54,7 @@ import {
 import { markPriceTipDone } from './sheets/demo.js';
 import { setNewsList } from './sheets/news.js';
 import { afterRepay, repayForm, saveRepay } from './sheets/payback.js';
-import { pickColour } from './core/colors.js';
+import { PALETTE_SIZE, pickColour } from './core/colors.js';
 import { openFromLink } from './shortcuts.js';
 import { closeSheet, drawSheet, focusSoon, form, openSheet, setForm, sheetKind } from './sheets/sheet.js';
 import {
@@ -794,6 +794,7 @@ document.addEventListener('click', (e) => {
       const c = catOf(id);
       if (!c) break;
       if (hist.pie === id) hist.pie = null;
+      if (setUi.colourFor === id) setUi.colourFor = null;
       const to = c.type === 'expense' ? 'other' : 'other-in';
       state.tx.forEach((t) => {
         if (t.categoryId === id) t.categoryId = to;
@@ -823,10 +824,22 @@ document.addEventListener('click', (e) => {
     case 'setPage':
       setUi.page = v || null;
       setUi.catEdit = false;
+      setUi.colourFor = null;
       setArmed(null);
       render();
       window.scrollTo(0, 0);
       break;
+    case 'catColour':
+      setUi.colourFor = setUi.colourFor === id ? null : id;
+      render();
+      break;
+    case 'setCatColour': {
+      const c = catOf(id);
+      if (c && Number.isInteger(+v) && +v >= 0 && +v < PALETTE_SIZE) c.color = +v;
+      setUi.colourFor = null;
+      commit();
+      break;
+    }
     case 'catEdit':
       setUi.catEdit = !setUi.catEdit;
       setArmed(null);

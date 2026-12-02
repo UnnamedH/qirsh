@@ -5,6 +5,22 @@
    as well (the first eight are the data-viz palette's, the rest were added the same way). */
 export const PALETTE_SIZE = 12;
 
+/* What each slot is called, for screen readers and the colour picker. */
+export const COLOUR_NAMES = [
+  'Blue',
+  'Orange',
+  'Aqua',
+  'Yellow',
+  'Pink',
+  'Green',
+  'Violet',
+  'Red',
+  'Cyan',
+  'Brown',
+  'Fuchsia',
+  'Lime',
+];
+
 /* The default categories' own slots, so everyone's Food is the same colour. Spending has twelve categories and
    twelve slots, so none of them share. Income categories are a separate pool: nothing shows them side by side. */
 export const DEFAULT_COLOURS = /** @type {Record<string, number>} */ ({

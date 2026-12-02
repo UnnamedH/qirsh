@@ -1394,18 +1394,49 @@ a.btn {
 }
 .cat-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 .cat-row input {
   flex: 1;
 }
 .cat-row input.emoji {
-  flex: 0 0 44px;
-  width: 44px;
+  flex: 0 0 40px;
+  width: 40px;
   text-align: center;
   padding: 9px 0;
   font-size: 18px;
+}
+.cat-dot {
+  flex: none;
+  width: 28px;
+  height: 32px;
+  border: 0;
+  padding: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.cat-dot::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.swatches.cat-swatches {
+  grid-template-columns: repeat(6, 1fr);
+  padding: 4px 0 10px;
+}
+/* A colour another category of the same kind already has. */
+.swatch.shared::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
 }
 .cat-row .icon-btn {
   width: 32px;

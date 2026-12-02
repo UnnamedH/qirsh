@@ -24,8 +24,8 @@ export const hist = {
 
 /* Settings: which of its pages is shown ('accounts', 'categories', or null for Settings itself), which
    backup choices are open ('out' to back up, 'in' to restore, or null), and whether the categories show
-   their move and delete buttons. */
-export const setUi = { page: null, backup: null, catEdit: false };
+   their move and delete buttons, and which category's colour choices are open. */
+export const setUi = { page: null, backup: null, catEdit: false, colourFor: null };
 
 export let pendingImport = null,
   pendingMove = null,

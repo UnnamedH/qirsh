@@ -37,6 +37,11 @@ test('every tab: controls are named, fields labelled and icons silent', async ({
     await page.click(`[data-act=setPage][data-v=${sub}]`);
     if (sub === 'categories') await page.click('[data-act=catEdit]');
     expect(await problems(page), sub).toEqual([]);
+    // The colour choices for a category are named buttons too.
+    if (sub === 'categories') {
+      await page.click('[data-act=catColour]');
+      expect(await problems(page), 'colour choices').toEqual([]);
+    }
     await page.click('#v-settings .back-link');
   }
 });
