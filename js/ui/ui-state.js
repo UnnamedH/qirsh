@@ -17,6 +17,8 @@ export const hist = {
   week: new Date(),
   // By category: the slice picked (a category's id, or '~' for uncategorised), or null for none.
   pie: null,
+  // Trends: the bar picked, as the yyyy-mm-dd its month or week starts on (its entries show under the chart).
+  trendSel: null,
   // Trends: how many months (or weeks) to show, and the one category to follow (null for all spending).
   span: 6,
   cat: null,

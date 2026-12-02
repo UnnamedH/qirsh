@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { entryValueIn } from '../js/core/money.js';
 import { leftIn } from '../js/core/advances.js';
-import { spendByCategory, spendEntries } from '../js/core/ledger.js';
+import { spendByCategory, spendEntries, sumIn } from '../js/core/ledger.js';
 
 const state = {
   rate: 90000,
@@ -165,5 +165,22 @@ test('one account only, and nothing for a category with no spending', () => {
   assert.deepEqual(
     spendEntries(state, { start: new Date(2026, 8, 1), end: new Date(2026, 9, 1) }, 'food'),
     [],
+  );
+});
+
+test('with no category given it is all spending, matching the total', () => {
+  const all = spendEntries(state, nov, undefined);
+  assert.deepEqual(
+    all.map((t) => t.id),
+    ['4', '2', '1', '3', '7'].sort((a, b) => {
+      const ta = state.tx.find((t) => t.id === a);
+      const tb = state.tx.find((t) => t.id === b);
+      return tb.date.localeCompare(ta.date) || tb.createdAt - ta.createdAt;
+    }),
+  );
+  assert.ok(Math.abs(total(all) - sumIn(state, nov, 'expense', null, 'USD')) < 0.005);
+  assert.deepEqual(
+    spendEntries(state, nov, undefined, 'bank').map((t) => t.id),
+    ['2'],
   );
 });

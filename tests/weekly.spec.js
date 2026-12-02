@@ -209,14 +209,18 @@ test('opening an account shows this week again', async ({ page }) => {
   await expect(heading(page)).toHaveText('9–15 Nov');
 });
 
-test('tapping a week’s bar opens that week’s entries', async ({ page }) => {
+test('tapping a week’s bar shows that week’s entries under the chart', async ({ page }) => {
   await setUp(page);
   await unlockPlus(page);
   await open(page, 'trends');
   await week(page);
   await page.locator('.trend-col').nth(4).click(); // the week of 2 November
+  await expect(page.locator('[data-act=hmode][data-v=trends]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#trendEntries h3')).toHaveText('2–8 Nov 2026 · 3 entries');
+  await expect(page.locator('#trendEntries .row')).toHaveCount(3); // 2, 4 and 7 November
+  await expect(heading(page)).toHaveText('9–15 Nov'); // the chart's own date is unchanged
+  // Open in list: that week, as the list of what was spent.
+  await page.click('#trendEntries [data-act=trendList]');
   await expect(heading(page)).toHaveText('2–8 Nov');
-  await expect(page.locator('[data-act=hmode][data-v=list]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#histList .row')).toHaveCount(3); // 2, 4 and 7 November
-  await expect(page.locator('[data-act=hperiod][data-v=week]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#histList .row')).toHaveCount(3);
 });

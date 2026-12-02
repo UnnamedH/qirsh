@@ -162,17 +162,18 @@ export function spendByCategory(state, r, cur, account) {
 /**
  * The entries behind one slice of `spendByCategory`: the same ones `sumIn` adds up, so the list always
  * matches the slice. That is expenses in the category, plus closed advances whose unpaid rest was kept as
- * spending in it. `catId` null is the "no known category" slice. Newest first.
+ * spending in it. `catId` null is the "no known category" slice, and left out (undefined) it's all spending,
+ * which is what a month's or week's total in Trends adds up. Newest first.
  * @param {import("./types.js").CoreState} state
  * @param {import("./types.js").Range} r
- * @param {string | null} catId
+ * @param {string | null | undefined} catId
  * @param {string | null} [account]
  * @returns {import("./types.js").Tx[]}
  */
 export function spendEntries(state, r, catId, account) {
   const known = new Set(state.categories.filter((c) => c.type !== 'income').map((c) => c.id));
   const matches = (/** @type {string | undefined} */ id) =>
-    catId == null ? !known.has(id || '') : id === catId;
+    catId === undefined ? true : catId === null ? !known.has(id || '') : id === catId;
   const out = state.tx.filter((t) => {
     if (account && (t.account || 'wallet') !== account) return false;
     if (t.type === 'advance')

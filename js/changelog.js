@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 26,
+    date: '2026-12-02',
+    items: [
+      'In History → Trends, tapping a bar now shows that month’s or week’s entries right under the chart, so you can tap from bar to bar to compare. “Open in list” goes on to the full list.',
+    ],
+  },
+  {
     v: 25,
     date: '2026-12-02',
     items: [

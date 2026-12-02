@@ -173,39 +173,111 @@ test('bars are drawn in proportion, even when the months are close to the bigges
   expect(new Set(heights.map((h) => Math.round(h))).size).toBe(spent.length);
 });
 
-test('tapping a bar opens that month’s entries, as the list of what was spent', async ({ page }) => {
+const picked = (page) => page.locator('#trendEntries');
+
+test('tapping a bar shows that month’s entries under the chart, and tapping it again puts them away', async ({
+  page,
+}) => {
   await setUp(page);
   await unlockPlus(page);
   await toTrends(page);
   // Only months with something spent can be tapped: June and July are empty.
-  await expect(page.locator('.trend-col[data-act=trendOpen]')).toHaveCount(4);
+  await expect(page.locator('.trend-col[data-act=trendSel]')).toHaveCount(4);
+  await expect(picked(page)).toHaveCount(0);
   await page.locator('.trend-col').nth(4).click(); // October
-  await expect(page.locator('[data-act=hmode][data-v=list]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-act=hfilter][data-v=expense]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#v-history .month-switch strong')).toHaveText('October 2026');
-  await expect(page.locator('#histList .row')).toHaveCount(2); // 90 of food and 30 of transport
-  await expect(page.locator('#v-history .stat').first().locator('.amt')).toHaveText('$120');
+  // It stays in Trends: the bar stands out, the others fade, and the entries are right under the chart.
+  await expect(page.locator('[data-act=hmode][data-v=trends]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.trend-col').nth(4)).toHaveClass(/sel/);
+  await expect(page.locator('.trend-bars')).toHaveClass(/has-sel/);
+  await expect(picked(page).locator('h3')).toHaveText('October 2026 · 2 entries');
+  await expect(picked(page).locator('.row')).toHaveCount(2); // 90 of food and 30 of transport
+  // The date at the top is where the chart ends, and does not move.
+  await expect(page.locator('#v-history .month-switch strong')).toHaveText('November 2026');
+  await page.locator('.trend-col').nth(4).click();
+  await expect(picked(page)).toHaveCount(0);
+  await expect(page.locator('.trend-bars')).not.toHaveClass(/has-sel/);
 });
 
-test('a month in the list below the bars opens the same way, and is a real button', async ({ page }) => {
+test('tapping another bar switches to it, and a month in the list below does the same, as a real button', async ({
+  page,
+}) => {
   await setUp(page);
   await unlockPlus(page);
   await toTrends(page);
-  const row = page.locator('.trend-list button.row', { hasText: 'Sep' });
-  await expect(row).toBeVisible();
-  await row.click();
-  await expect(page.locator('#v-history .month-switch strong')).toHaveText('September 2026');
-  await expect(page.locator('#histList .row')).toHaveCount(2);
+  await page.locator('.trend-col').nth(4).click(); // October
+  const sep = page.locator('.trend-list button.row', { hasText: 'Sep' });
+  await expect(sep).toHaveAttribute('aria-pressed', 'false');
+  await sep.click();
+  await expect(picked(page).locator('h3')).toHaveText('September 2026 · 2 entries');
+  await expect(page.locator('.trend-list button.row', { hasText: 'Sep' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.trend-list button.row', { hasText: 'Oct' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await page.locator('.trend-col').nth(3).click(); // the same one again
+  await expect(picked(page)).toHaveCount(0);
 });
 
-test('with one category chosen, a bar opens that category’s entries for the month', async ({ page }) => {
+test('with one category chosen, the entries under a bar are just that category’s', async ({ page }) => {
   await setUp(page);
   await unlockPlus(page);
   await toTrends(page);
   await page.selectOption('#tcat', 'food');
   await page.locator('.trend-col').nth(4).click(); // October
-  await expect(page.locator('[data-act=hmode][data-v=chart]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(picked(page).locator('h3')).toHaveText('🍽️ Food, October 2026 · 1 entry');
+  await expect(picked(page).locator('.row')).toHaveCount(1);
+  // Changing the category keeps the month and shows the new category's entries.
+  await page.selectOption('#tcat', 'transport');
+  await expect(picked(page).locator('h3')).toHaveText('🚌 Transport, October 2026 · 1 entry');
+});
+
+test('Open in list goes on to the full list for that month', async ({ page }) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await toTrends(page);
+  await page.locator('.trend-col').nth(4).click();
+  await picked(page).locator('[data-act=trendList]').click();
+  await expect(page.locator('[data-act=hmode][data-v=list]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-act=hfilter][data-v=expense]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#v-history .month-switch strong')).toHaveText('October 2026');
+  await expect(page.locator('#histList .row')).toHaveCount(2);
+});
+
+test('with a category chosen, Open in list goes to By category with it picked', async ({ page }) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await toTrends(page);
+  await page.selectOption('#tcat', 'food');
+  await page.locator('.trend-col').nth(4).click();
+  await picked(page).locator('[data-act=trendList]').click();
+  await expect(page.locator('[data-act=hmode][data-v=chart]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.pie circle.sel')).toHaveAttribute('data-id', 'food');
-  await expect(page.locator('#v-history .sec h3')).toContainText('Food · 1 entry');
+});
+
+test('a picked entry opens to edit, and the bar is still picked afterwards', async ({ page }) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await toTrends(page);
+  await page.locator('.trend-col').nth(4).click();
+  await picked(page).locator('.row').first().click();
+  await expect(page.locator('#sheet')).toBeVisible();
+  await page.click('#sheet [data-act=close]');
+  await expect(picked(page).locator('h3')).toHaveText('October 2026 · 2 entries');
+});
+
+test('a bar picked and then scrolled out of the chart, or the span changed, shows nothing stale', async ({
+  page,
+}) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await toTrends(page);
+  await page.locator('.trend-col').nth(1).click(); // July: nothing, so not tappable; pick August instead
+  await page.locator('.trend-col').nth(2).click();
+  await expect(picked(page).locator('h3')).toContainText('August 2026');
+  // Moving the chart so August is no longer among the bars drops the entries.
+  for (let i = 0; i < 6; i++) await page.click('[data-act=month][data-v="1"]');
+  await expect(picked(page)).toHaveCount(0);
 });
