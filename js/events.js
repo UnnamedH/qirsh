@@ -224,6 +224,7 @@ document.addEventListener('click', (e) => {
       hist.filter = 'all';
       hist.month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       hist.week = new Date();
+      hist.trendSel = null;
       closeSheet();
       render();
       window.scrollTo(0, 0);
@@ -724,9 +725,19 @@ document.addEventListener('click', (e) => {
       hist.mode = v;
       render();
       break;
-    case 'trendOpen': {
-      // A bar or a row in Trends: go to that month's or week's entries. With one category chosen, that's By
-      // category with the category picked (so it shows just its entries); otherwise the list of what was spent.
+    case 'trendSel':
+      // A bar or a row in Trends: its entries show under the chart. Tapping it again puts them away.
+      hist.trendSel = hist.trendSel === v ? null : v;
+      render();
+      if (hist.trendSel)
+        $('#trendEntries')?.scrollIntoView({
+          block: 'nearest',
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        });
+      break;
+    case 'trendList': {
+      // From the entries under a Trends bar: on to the full list for that month or week. With one category chosen
+      // that's By category with the category picked; otherwise the list of what was spent.
       const day = parseYmd(v);
       if (byWeek()) hist.week = day;
       else hist.month = new Date(day.getFullYear(), day.getMonth(), 1);
@@ -750,6 +761,7 @@ document.addEventListener('click', (e) => {
     case 'hperiod': {
       const was = byWeek();
       hist.period = v === 'week' ? 'week' : 'month';
+      hist.trendSel = null;
       syncHistAnchor(was);
       render();
       break;

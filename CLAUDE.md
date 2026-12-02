@@ -52,7 +52,9 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   already there is never changed, a new category starts at its emoji's slot and takes the next free one
   (`pickColour`, also used by `addCat`). By category gives every category its own slice; tapping one sets `hist.pie`
   and lists its entries (`spendEntries` in the core, which matches what `sumIn` adds up). Settings → Categories lets
-  the person choose each colour (`catColour` / `setCatColour`); two may share one.
+  the person choose each colour (`catColour` / `setCatColour`); two may share one. In Trends, tapping a bar sets
+  `hist.trendSel` and lists that period's entries under the chart (`spendEntries` with no category is all spending);
+  `trendList` goes on to the full list.
   The unlock code is in `state.unlock.code`, checked offline against `UNLOCK_KEY` in `js/config.js` by
   `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open. `EXTRA_UNLOCK_KEYS` lists more trusted
   public keys (checked by `checkCodeAny`), e.g. the phone's own, for `tools/code-maker.html` (not published; no key

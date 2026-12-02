@@ -581,6 +581,13 @@ main .wrap {
 .trend-col.open:active .trend-bar {
   opacity: 0.7;
 }
+/* With a bar picked, the others fade back, as the slices do in By category. */
+.trend-bars.has-sel .trend-col:not(.sel) .trend-bar {
+  opacity: 0.4;
+}
+#trendEntries {
+  scroll-margin-top: 12px;
+}
 .trend-hint {
   margin: 0;
   text-align: center;

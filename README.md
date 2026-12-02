@@ -17,7 +17,7 @@ Plain HTML, CSS and JavaScript modules: no framework and no build step. The host
   - a month's spending by category as a ring chart (History → By category)
   - recurring entries (Settings → Recurring): rent, a salary or a subscription, weekly or monthly. When one is due it shows on Home to add or skip with a tap, or to edit first for a bill that came to a different amount. Nothing is added by itself.
   - by category: a ring with a colour for every category, always the same one; tap a slice to see its share and entries; Settings → Categories lets you pick each category's colour
-- trends: spending month by month or week by week for 6 or 12 of them (tap a bar to open that period's entries), for all spending or one category, how this month compares with the same days of last month, and the categories that changed most (History → Trends)
+- trends: spending month by month or week by week for 6 or 12 of them (tap a bar to see that period's entries under the chart), for all spending or one category, how this month compares with the same days of last month, and the categories that changed most (History → Trends)
   - budgets that cover several categories at once (without it, a budget covers all spending or one category)
 - Fold any section on Home down to a glimpse: budgets as little rings, the month as three numbers
 - A "Buy me a coffee" link to support Frata through Whish, from the heart at the top or Settings → Support Frata

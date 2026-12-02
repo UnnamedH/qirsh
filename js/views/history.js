@@ -412,6 +412,30 @@ const catLabel = (id) => {
   return c ? (c.icon ? c.icon + ' ' : '') + c.name : 'Uncategorised';
 };
 
+/* The entries behind the bar picked in Trends, under the chart: the month's or week's spending, or just the one
+   category's when one is chosen. "Open in list" goes on to the full list, with its search and filters. */
+function pickedEntries(x, weekly, cat, acc, unit) {
+  const r = weekly ? range('week', x.start) : monthRange(x.start);
+  const txs = spendEntries(r, cat || undefined, acc);
+  const when = weekly ? weekLabel(x.start, true) : MONTHS[x.start.getMonth()] + ' ' + x.start.getFullYear();
+  const c = cat && catOf(cat);
+  return (
+    '<div class="sec" id="trendEntries"><div class="sec-head"><h3 class="terms-h">' +
+    (c ? esc((c.icon ? c.icon + ' ' : '') + c.name) + ', ' : '') +
+    esc(when) +
+    ' · ' +
+    txs.length +
+    (txs.length === 1 ? ' entry' : ' entries') +
+    '</h3><button class="link" data-act="trendList" data-v="' +
+    ymd(x.start) +
+    '">Open in list</button></div>' +
+    (txs.length
+      ? historyList(txs)
+      : '<div class="list"><p class="empty">Nothing spent this ' + unit + '.</p></div>') +
+    '</div>'
+  );
+}
+
 /* Spending month by month (or week by week), ending with the one shown: bars, then the numbers as text (the
    bars are only a picture), how this one compares with the one before, and the categories that moved most.
    The one still going on is drawn lighter and marked "so far", and is left out of the average. */
@@ -460,17 +484,22 @@ function trendsView(m, acc, unit) {
       .join('') +
     '</select></div>';
   if (!(max > 0)) return h + '<p class="empty">Nothing spent in these ' + unit + 's.</p></div>';
+  // The bar picked, if it is still one of those shown: its entries are listed under the chart.
+  const picked = months.find((x) => x.spent > 0 && ymd(x.start) === hist.trendSel) || null;
   h +=
-    '<div class="trend-bars" aria-hidden="true">' +
+    '<div class="trend-bars' +
+    (picked ? ' has-sel' : '') +
+    '" aria-hidden="true">' +
     months
       .map(
         (x) =>
           '<div class="trend-col' +
           (x.partial ? ' partial' : '') +
           (x.empty ? ' none' : '') +
-          // A bar with something in it opens that period's entries. It isn't a button: the bars are only a picture, and
-          // the rows below are the keyboard and screen reader way in to the same place.
-          (x.spent > 0 ? ' open" data-act="trendOpen" data-v="' + ymd(x.start) : '') +
+          (x === picked ? ' sel' : '') +
+          // A bar with something in it can be picked. It isn't a button: the bars are only a picture, and the
+          // rows below are the keyboard and screen reader way to the same thing.
+          (x.spent > 0 ? ' open" data-act="trendSel" data-v="' + ymd(x.start) : '') +
           // The bar's height is a share of the slot above the label, so the tallest bar can really reach the top.
           '"><div class="trend-slot"><div class="trend-bar" style="height:' +
           Math.max(x.spent > 0 ? 3 : 0, +((x.spent / max) * 100).toFixed(1)) +
@@ -484,7 +513,7 @@ function trendsView(m, acc, unit) {
     unit +
     ' to see its ' +
     (cat ? esc(catOf(cat).name) + ' ' : '') +
-    'entries.</p>';
+    'entries here.</p>';
   h += '<div class="trend-facts">';
   if (average != null)
     h +=
@@ -511,6 +540,7 @@ function trendsView(m, acc, unit) {
     (cmp.partial && weekly ? 'last week' : weekly ? weekLabel(prev) : name(prev)) +
     '</span></div></div>';
   h += '</div>';
+  if (picked) h += pickedEntries(picked, weekly, cat, acc, unit);
   // The numbers as text, newest first. Months before the first entry are left out.
   h +=
     '<div class="list trend-list">' +
@@ -520,7 +550,11 @@ function trendsView(m, acc, unit) {
       .map(
         (x) =>
           (x.spent > 0
-            ? '<button class="row" data-act="trendOpen" data-v="' + ymd(x.start) + '">'
+            ? '<button class="row" data-act="trendSel" data-v="' +
+              ymd(x.start) +
+              '" aria-pressed="' +
+              (x === picked) +
+              '">'
             : '<div class="row">') +
           '<span class="row-main"><span class="row-title">' +
           (weekly ? weekLabel(x.start) : short(x.start)) +
