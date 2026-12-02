@@ -172,3 +172,40 @@ test('bars are drawn in proportion, even when the months are close to the bigges
   heights.forEach((h, i) => expect(h).toBeCloseTo((spent[i] / 320) * slot, 0));
   expect(new Set(heights.map((h) => Math.round(h))).size).toBe(spent.length);
 });
+
+test('tapping a bar opens that month’s entries, as the list of what was spent', async ({ page }) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await toTrends(page);
+  // Only months with something spent can be tapped: June and July are empty.
+  await expect(page.locator('.trend-col[data-act=trendOpen]')).toHaveCount(4);
+  await page.locator('.trend-col').nth(4).click(); // October
+  await expect(page.locator('[data-act=hmode][data-v=list]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-act=hfilter][data-v=expense]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#v-history .month-switch strong')).toHaveText('October 2026');
+  await expect(page.locator('#histList .row')).toHaveCount(2); // 90 of food and 30 of transport
+  await expect(page.locator('#v-history .stat').first().locator('.amt')).toHaveText('$120');
+});
+
+test('a month in the list below the bars opens the same way, and is a real button', async ({ page }) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await toTrends(page);
+  const row = page.locator('.trend-list button.row', { hasText: 'Sep' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#v-history .month-switch strong')).toHaveText('September 2026');
+  await expect(page.locator('#histList .row')).toHaveCount(2);
+});
+
+test('with one category chosen, a bar opens that category’s entries for the month', async ({ page }) => {
+  await setUp(page);
+  await unlockPlus(page);
+  await toTrends(page);
+  await page.selectOption('#tcat', 'food');
+  await page.locator('.trend-col').nth(4).click(); // October
+  await expect(page.locator('[data-act=hmode][data-v=chart]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#v-history .month-switch strong')).toHaveText('October 2026');
+  await expect(page.locator('.pie circle.sel')).toHaveAttribute('data-id', 'food');
+  await expect(page.locator('#v-history .sec h3')).toContainText('Food · 1 entry');
+});

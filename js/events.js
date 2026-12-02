@@ -90,7 +90,7 @@ import {
   view,
 } from './ui/ui-state.js';
 import { isSampleBudget, isSampleTx } from './sample.js';
-import { $, addDays, firstGlyph, uid, ymd } from './util.js';
+import { $, addDays, firstGlyph, parseYmd, uid, ymd } from './util.js';
 import { byWeek, historyList, historyTxs, reportMonth, syncHistAnchor } from './views/history.js';
 
 /* Shows a tab, from the tab bar or at the end of a swipe. */
@@ -724,6 +724,24 @@ document.addEventListener('click', (e) => {
       hist.mode = v;
       render();
       break;
+    case 'trendOpen': {
+      // A bar or a row in Trends: go to that month's or week's entries. With one category chosen, that's By
+      // category with the category picked (so it shows just its entries); otherwise the list of what was spent.
+      const day = parseYmd(v);
+      if (byWeek()) hist.week = day;
+      else hist.month = new Date(day.getFullYear(), day.getMonth(), 1);
+      if (hist.cat) {
+        hist.mode = 'chart';
+        hist.pie = hist.cat;
+      } else {
+        hist.mode = 'list';
+        hist.filter = 'expense';
+        hist.q = '';
+      }
+      render();
+      window.scrollTo(0, 0);
+      break;
+    }
     case 'pieSel':
       // Tapping the picked slice again lets it go.
       hist.pie = hist.pie === id ? null : id;
