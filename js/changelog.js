@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 24,
+    date: '2026-12-02',
+    items: [
+      'Every category now has its own colour, the same in every month and week. In History → By category (Frata Plus), tap a slice or its name to see its share and just its entries. You can pick a category’s colour yourself in Settings → Categories.',
+    ],
+  },
+  {
     v: 23,
     date: '2026-12-01',
     items: [

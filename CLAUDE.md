@@ -47,7 +47,12 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   "partial" and left out of the average, and is compared with the same days of last month. History (the list, By category
   and Trends) can show a week instead of a month, with one M/W choice by the date (`hist.period`, `hist.week`,
   `byWeek()` in `views/history.js`; `periodTrend` / `comparePeriod` in the core). The list is free; `syncHistAnchor()`
-  keeps the month and the week pointing at the same time.
+  keeps the month and the week pointing at the same time. Each category has a `color` (a slot 0-11 of the `--cat-N`
+  palette in the CSS), kept with it and repaired in `normalize()` by `withColours()` in `js/core/colors.js`: a colour
+  already there is never changed, a new category starts at its emoji's slot and takes the next free one
+  (`pickColour`, also used by `addCat`). By category gives every category its own slice; tapping one sets `hist.pie`
+  and lists its entries (`spendEntries` in the core, which matches what `sumIn` adds up). Settings → Categories lets
+  the person choose each colour (`catColour` / `setCatColour`); two may share one.
   The unlock code is in `state.unlock.code`, checked offline against `UNLOCK_KEY` in `js/config.js` by
   `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open. `EXTRA_UNLOCK_KEYS` lists more trusted
   public keys (checked by `checkCodeAny`), e.g. the phone's own, for `tools/code-maker.html` (not published; no key

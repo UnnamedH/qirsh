@@ -15,6 +15,8 @@ export const hist = {
   // always by month (see byWeek in views/history.js).
   period: 'month',
   week: new Date(),
+  // By category: the slice picked (a category's id, or '~' for uncategorised), or null for none.
+  pie: null,
   // Trends: how many months (or weeks) to show, and the one category to follow (null for all spending).
   span: 6,
   cat: null,
@@ -22,8 +24,8 @@ export const hist = {
 
 /* Settings: which of its pages is shown ('accounts', 'categories', or null for Settings itself), which
    backup choices are open ('out' to back up, 'in' to restore, or null), and whether the categories show
-   their move and delete buttons. */
-export const setUi = { page: null, backup: null, catEdit: false };
+   their move and delete buttons, and which category's colour choices are open. */
+export const setUi = { page: null, backup: null, catEdit: false, colourFor: null };
 
 export let pendingImport = null,
   pendingMove = null,

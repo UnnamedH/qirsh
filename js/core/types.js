@@ -3,7 +3,7 @@
 /** @typedef {'USD' | 'LBP'} Cur */
 /** @typedef {{ USD: number, LBP: number }} Vec */
 /** @typedef {{ id: string, name: string, hidden?: boolean, savings?: boolean }} Account */
-/** @typedef {{ id: string, name: string, type?: string, icon?: string }} Category */
+/** @typedef {{ id: string, name: string, type?: string, icon?: string, color?: number }} Category */
 /** @typedef {{ start: Date, end: Date }} Range */
 /**
  * A budget covers all spending (no categories) or the categories in `categoryIds`. `categoryId` is the
