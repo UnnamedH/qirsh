@@ -447,7 +447,11 @@ document.addEventListener('click', (e) => {
     case 'fcat':
       readForm();
       form.categoryId = v;
-      drawSheet();
+      // Update the pressed chip in place — a full sheet redraw scrolled to the top and looked
+      // like the category jumped when the list was expanded.
+      document.querySelectorAll('#sheet [data-act=fcat]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.v === v));
+      });
       break;
     case 'fcats':
       readForm();

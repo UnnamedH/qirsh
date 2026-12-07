@@ -40,6 +40,7 @@ export function closeSheet() {
 
 export function drawSheet() {
   const el = $('#sheet');
+  const scroll = el.scrollTop;
   el.innerHTML =
     '<div class="grab"></div>' +
     (sheetKind === 'tx'
@@ -74,6 +75,9 @@ export function drawSheet() {
   if (sheetKind === 'adjust') updateAdjustPreview();
   if (el.querySelector('#f-pay0') && !form.id && !form.noFocus) focusSoon('#f-pay0', 60);
   form.noFocus = true;
+  // Keep the person's place in a tall sheet (e.g. all categories open); rewriting the HTML
+  // would otherwise jump them back to the top.
+  el.scrollTop = scroll;
 }
 
 /**

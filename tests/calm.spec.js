@@ -43,9 +43,25 @@ test('categories show the recent few first; the rest open under More categories'
   await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toHaveCount(0);
   await page.click('#sheet [data-act=fcats][data-v="1"]');
   await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toBeVisible();
+  const orderBefore = await page.locator('#sheet [data-act=fcat]').evaluateAll((els) =>
+    els.map((e) => e.getAttribute('data-v')),
+  );
+  await page.locator('#sheet').evaluate((el) => {
+    el.scrollTop = Math.min(120, el.scrollHeight);
+  });
+  const scrollBefore = await page.locator('#sheet').evaluate((el) => el.scrollTop);
   await page.fill('#f-pay0', '4');
   await pickCat(page, 'transport');
-  // Picking must not jump Transport into the top row; that waits until this entry is saved.
+  // Picking must not reorder chips or scroll the sheet back to the top.
+  const orderAfter = await page.locator('#sheet [data-act=fcat]').evaluateAll((els) =>
+    els.map((e) => e.getAttribute('data-v')),
+  );
+  expect(orderAfter).toEqual(orderBefore);
+  await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await page.locator('#sheet').evaluate((el) => el.scrollTop)).toBe(scrollBefore);
   await page.click('#sheet [data-act=fcats][data-v="0"]');
   await expect(page.locator('#sheet [data-act=fcat]')).toHaveCount(3);
   await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toHaveCount(0);
