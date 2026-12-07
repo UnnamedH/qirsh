@@ -46,12 +46,12 @@ const TEST_KEY = JSON.parse(
 );
 
 /** A genuine unlock code for `name`, or one signed with `privateKey` instead. */
-export async function plusCode(name = 'Test buyer', privateKey = TEST_KEY.private) {
+export async function plusCode(name = 'Test buyer', privateKey = TEST_KEY.private, extra = {}) {
   const { subtle } = webcrypto;
   const key = await subtle.importKey('jwk', privateKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, [
     'sign',
   ]);
-  const payload = Buffer.from(JSON.stringify({ n: name, d: '2026-11-25' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ n: name, d: '2026-11-25', ...extra })).toString('base64url');
   const sig = await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(payload));
   return 'FRATA1-' + payload + '.' + Buffer.from(sig).toString('base64url');
 }
