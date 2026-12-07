@@ -20,15 +20,15 @@ test('after Start fresh, Home shows the balance and a nudge, not empty sections'
   await expect(page.locator('#v-home [data-act=fold][data-v=budgets]')).toHaveCount(1);
 });
 
-test('a new expense hides change and paybacks until More options', async ({ page }) => {
+test('a new expense shows change up front; paybacks sit under More options', async ({ page }) => {
   await openApp(page);
   await page.click('[data-act=clearSample]');
   await page.click('#fab');
-  await expect(page.locator('[data-act=ladd][data-k=back]')).toHaveCount(0);
+  await expect(page.locator('[data-act=ladd][data-k=back]')).toHaveCount(1);
+  await expect(page.locator('[data-act=ladd][data-k=pay]')).toHaveCount(1);
   await expect(page.locator('[data-act=fadv]')).toHaveCount(0);
   await expect(page.locator('#f-date-hint')).toHaveText(/\d+ \w{3} \d{4}/);
   await openEntryMore(page);
-  await expect(page.locator('[data-act=ladd][data-k=back]')).toHaveCount(1);
   await expect(page.locator('[data-act=fadv]')).toHaveCount(1);
   await expect(page.locator('[data-act=fmore][data-v="0"]')).toHaveCount(1);
 });

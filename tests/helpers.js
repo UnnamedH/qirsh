@@ -47,7 +47,7 @@ export async function setHistFilter(page, v) {
   await btn.click();
 }
 
-/** Opens the expense sheet's More options when change, dual pay or paybacks are tucked away. */
+/** Opens the expense sheet's More options when “Someone will pay me back” is tucked away. */
 export async function openEntryMore(page) {
   const more = page.locator('#sheet [data-act=fmore][data-v="1"]');
   if (await more.count()) await more.click();

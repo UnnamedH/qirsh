@@ -1,5 +1,5 @@
 /* History: spending by category as a ring chart, and each expense's price shown above how it was paid. */
-import { test, expect, openApp, appState, openEntryMore, unlockPlus } from './helpers.js';
+import { test, expect, openApp, appState, unlockPlus } from './helpers.js';
 
 const toHistory = (page) => page.click('.tabs [data-act=nav][data-v=history]');
 
@@ -67,7 +67,6 @@ test('an expense typed as paid + change shows its price, with what was paid and 
   await page.click('#fab');
   await page.click('#sheet [data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '10');
-  await openEntryMore(page);
   await page.click('#sheet [data-act=ladd][data-k=back]');
   await page.fill('#f-back0', '447.5');
   await page.fill('#f-note', 'Lunch');

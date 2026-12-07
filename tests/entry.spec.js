@@ -1,4 +1,4 @@
-import { test, expect, openApp, appState, openEntryMore } from './helpers.js';
+import { test, expect, openApp, appState } from './helpers.js';
 
 /** A fresh start with $100 and no LL in the wallet, at the default rate of 89,500, typing price first. */
 async function freshWallet(page, style = 'price') {
@@ -248,10 +248,8 @@ test('paid + change is the default; Settings can switch to price first', async (
   expect((await appState(page)).settings.entryStyle).toBe('paid');
   await page.click('#fab');
   await expect(page.locator('[data-act=paidAdd]')).toHaveCount(0);
-  await expect(page.locator('[data-act=fmore][data-v="1"]')).toHaveCount(1);
-  await expect(page.locator('[data-act=ladd][data-k=back]')).toHaveCount(0);
-  await openEntryMore(page);
   await expect(page.locator('[data-act=ladd][data-k=back]')).toHaveCount(1);
+  await expect(page.locator('[data-act=fmore][data-v="1"]')).toHaveCount(1);
   await page.click('#sheet .sheet-head [data-act=close]');
 
   await page.click('.tabs [data-act=nav][data-v=settings]');
@@ -267,7 +265,6 @@ test('paid + change: $10 paid, 500,000 LL back, the way it was before', async ({
   await expect(page.locator('[data-act=paidAdd]')).toHaveCount(0);
   await page.click('#sheet [data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '10');
-  await openEntryMore(page);
   await page.click('[data-act=ladd][data-k=back]');
   await expect(page.locator('#sheet [data-act=lcur][data-k=back][aria-pressed=true]')).toHaveAttribute(
     'data-v',
