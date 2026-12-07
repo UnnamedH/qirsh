@@ -33,15 +33,17 @@ test('a new expense shows change up front; paybacks sit under More options', asy
   await expect(page.locator('[data-act=fmore][data-v="0"]')).toHaveCount(1);
 });
 
-test('categories show the recent few first; the rest open under More categories', async ({ page }) => {
+test('categories show the recent few first; the rest open under the + chip', async ({ page }) => {
   await openApp(page);
   await page.click('[data-act=clearSample]');
   await page.click('#fab');
-  // Nothing used yet: the first three defaults (Food, Coffee, Groceries).
+  // Nothing used yet: the first three defaults (Food, Coffee, Groceries), then +.
   await expect(page.locator('#sheet [data-act=fcat]')).toHaveCount(3);
+  await expect(page.locator('#sheet [data-act=fcats]')).toHaveText('+');
   await expect(page.locator('#sheet [data-act=fcat][data-v=food]')).toBeVisible();
   await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toHaveCount(0);
   await page.click('#sheet [data-act=fcats][data-v="1"]');
+  await expect(page.locator('#sheet [data-act=fcats]')).toHaveText('−');
   await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toBeVisible();
   const orderBefore = await page
     .locator('#sheet [data-act=fcat]')

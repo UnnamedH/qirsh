@@ -77,7 +77,7 @@ function catChips(cats, selected) {
 }
 
 /**
- * Recent categories up front; the rest behind “More categories” so a long list doesn’t dominate the
+ * Recent categories up front; the rest behind a “+” chip so a long list doesn’t dominate the
  * sheet. A short list is shown in full. Picking a category does not reshuffle the row — only a
  * saved entry changes what’s “recent” the next time the sheet opens.
  */
@@ -96,18 +96,23 @@ function categoryPicker(cats, f) {
   const top = topIds.map((id) => byId.get(id)).filter(Boolean);
   const rest = cats.filter((c) => !topIds.includes(c.id));
   // Editing an entry whose category is tucked away: open the list so the pick is visible, without
-  // promoting that chip into the top three. Once the person taps More/Fewer, that choice wins.
+  // promoting that chip into the top three. Once the person taps +/−, that choice wins.
   const buried = !!(f.categoryId && !topIds.includes(f.categoryId));
   const open = f.catsOpen == null ? f.mode === 'edit' && buried : !!f.catsOpen;
+  // Same bubble style as a category; + opens the rest, − tucks them away again.
+  const more =
+    '<button class="chip chip-more" data-act="fcats" data-v="' +
+    (open ? '0' : '1') +
+    '" aria-label="' +
+    (open ? 'Fewer categories' : 'More categories') +
+    '" aria-expanded="' +
+    open +
+    '">' +
+    (open ? '−' : '+') +
+    '</button>';
   let h = '<div class="chips" role="group" aria-label="Category">' + catChips(top, f.categoryId);
   if (open) h += catChips(rest, f.categoryId);
-  h += '</div>';
-  h +=
-    '<div class="links"><button class="link" data-act="fcats" data-v="' +
-    (open ? '0' : '1') +
-    '">' +
-    (open ? 'Fewer categories' : 'More categories') +
-    '</button></div>';
+  h += more + '</div>';
   return h;
 }
 
@@ -146,7 +151,7 @@ export function newTxForm(type, extra) {
       account: 'wallet',
       // "Someone will pay me back" starts tucked away under More options.
       more: false,
-      // Long category lists start with recent ones; the rest open under “More categories”.
+      // Long category lists start with recent ones; the rest open under the + chip.
       catsOpen: false,
     },
     extra || {},

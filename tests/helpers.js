@@ -53,7 +53,7 @@ export async function openEntryMore(page) {
   if (await more.count()) await more.click();
 }
 
-/** Picks a category on the open entry sheet, expanding “More categories” when it is tucked away. */
+/** Picks a category on the open entry sheet, expanding the + chip when it is tucked away. */
 export async function pickCat(page, id) {
   const btn = page.locator('#sheet [data-act=fcat][data-v="' + id + '"]');
   if (!(await btn.isVisible())) {

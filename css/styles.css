@@ -1884,6 +1884,15 @@ a.btn {
   border-color: var(--accent);
   color: var(--accent-ink);
 }
+/* Opens the rest of the categories; sits in the same row as the chips, icon only. */
+.chip-more {
+  min-width: 2.35em;
+  padding-left: 10px;
+  padding-right: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  justify-content: center;
+}
 .form-error {
   margin: 0;
   color: var(--bad);
