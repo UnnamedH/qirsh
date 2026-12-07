@@ -449,6 +449,11 @@ document.addEventListener('click', (e) => {
       form.categoryId = v;
       drawSheet();
       break;
+    case 'fcats':
+      readForm();
+      form.catsOpen = v !== '0';
+      drawSheet();
+      break;
     case 'fsave':
       saveTx();
       break;

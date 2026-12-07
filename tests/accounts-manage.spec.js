@@ -1,5 +1,5 @@
 /* Adding, renaming and removing accounts, the savings switch, and folding accounts away on Home. */
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
 
 /** Starts empty, with $100 in the wallet and $50 on Whish. */
 async function setUp(page) {
@@ -104,7 +104,7 @@ test('removing a used account moves its money to Wallet and keeps its history', 
   await page.click('[data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '5');
   await page.click('[data-act=facct][data-v=whish]');
-  await page.click('[data-act=fcat][data-v=phone]');
+  await pickCat(page, 'phone');
   await page.click('[data-act=fsave]');
 
   await nav(page, 'settings');

@@ -9,6 +9,7 @@ export const CHANGELOG = [
     items: [
       'A fresh start on Home stays calm: just your balance and a nudge to add the first expense. Quick add, the month and budgets appear once you have something to show.',
       'New expenses keep change and paying in two currencies on the main form (everyday here). “Someone will pay me back” sits under More options.',
+      'The category row shows the three you used most recently; tap More categories for the rest.',
       'In History, All / Out / In / Moves sit behind one filter chip so the list isn’t buried under toggles.',
       'Backup wording is clearer that your data stays on the phone, and the date on an entry shows in plain words beside the picker.',
     ],

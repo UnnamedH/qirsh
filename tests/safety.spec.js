@@ -1,4 +1,4 @@
-import { test, expect, openApp, appState, openEntryMore, setHistFilter } from './helpers.js';
+import { test, expect, openApp, appState, openEntryMore, setHistFilter, pickCat } from './helpers.js';
 
 const alerts = (page) => page.locator('#alerts');
 
@@ -13,7 +13,7 @@ test('unreadable saved data is kept, not overwritten by example data', async ({ 
   // Adding an entry saves fresh data but leaves the copy alone
   await page.click('#fab');
   await page.fill('#f-pay0', '3');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   expect(await page.evaluate(() => localStorage.getItem('qirsh.v1.unreadable'))).toBe(broken);
 
@@ -41,7 +41,7 @@ test('a failed save shows a warning until saving works again', async ({ page }) 
   });
   await page.click('#fab');
   await page.fill('#f-pay0', '4');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   await expect(alerts(page)).toContainText('wasn’t saved');
 
@@ -61,7 +61,7 @@ test('two open copies of the app keep each other’s changes', async ({ context 
   const add = async (page, amount) => {
     await page.click('#fab');
     await page.fill('#f-pay0', String(amount));
-    await page.click('[data-act=fcat][data-v=coffee]');
+    await pickCat(page, 'coffee');
     await page.click('[data-act=fsave]');
   };
   await add(a, 11);

@@ -1,4 +1,4 @@
-import { test, expect, openApp, openEntryMore, setHistFilter } from './helpers.js';
+import { test, expect, openApp, openEntryMore, setHistFilter, pickCat } from './helpers.js';
 
 /** Wallet total in USD, overall budget spent, and whether Home shows "Owed to you". */
 const money = (page) =>
@@ -88,7 +88,7 @@ test('paying for others stays out of budgets; paybacks are not income', async ({
 
   // Cannot turn the switch off while paybacks exist
   await page.click('[data-act=fadv]');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
   await expect(page.locator('#f-err')).toContainText('paybacks recorded');
   await page.click('#sheet .sheet-head [data-act=close]');

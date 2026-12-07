@@ -53,6 +53,16 @@ export async function openEntryMore(page) {
   if (await more.count()) await more.click();
 }
 
+/** Picks a category on the open entry sheet, expanding “More categories” when it is tucked away. */
+export async function pickCat(page, id) {
+  const btn = page.locator('#sheet [data-act=fcat][data-v="' + id + '"]');
+  if (!(await btn.isVisible())) {
+    const more = page.locator('#sheet [data-act=fcats][data-v="1"]');
+    if (await more.count()) await more.click();
+  }
+  await btn.click();
+}
+
 /* Frata Plus codes signed with the test key, which the test server puts in js/config.js. */
 const TEST_KEY = JSON.parse(
   fs.readFileSync(new URL('./fixtures/plus-test-key.json', import.meta.url), 'utf8'),

@@ -1,5 +1,5 @@
 /* A calm first session: empty Home, simple new expenses, and a thinner History filter. */
-import { test, expect, openApp, appState, openEntryMore, setHistFilter } from './helpers.js';
+import { test, expect, openApp, appState, openEntryMore, setHistFilter, pickCat } from './helpers.js';
 
 test('after Start fresh, Home shows the balance and a nudge, not empty sections', async ({ page }) => {
   await openApp(page);
@@ -12,7 +12,7 @@ test('after Start fresh, Home shows the balance and a nudge, not empty sections'
   // One entry brings the usual sections back.
   await page.click('#fab');
   await page.fill('#f-pay0', '3');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   await expect(page.locator('.home-start')).toHaveCount(0);
   await expect(page.locator('#v-home [data-act=fold][data-v=quick]')).toHaveCount(1);
@@ -31,6 +31,25 @@ test('a new expense shows change up front; paybacks sit under More options', asy
   await openEntryMore(page);
   await expect(page.locator('[data-act=fadv]')).toHaveCount(1);
   await expect(page.locator('[data-act=fmore][data-v="0"]')).toHaveCount(1);
+});
+
+test('categories show the recent few first; the rest open under More categories', async ({ page }) => {
+  await openApp(page);
+  await page.click('[data-act=clearSample]');
+  await page.click('#fab');
+  // Nothing used yet: the first three defaults (Food, Coffee, Groceries).
+  await expect(page.locator('#sheet [data-act=fcat]')).toHaveCount(3);
+  await expect(page.locator('#sheet [data-act=fcat][data-v=food]')).toBeVisible();
+  await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toHaveCount(0);
+  await page.click('#sheet [data-act=fcats][data-v="1"]');
+  await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toBeVisible();
+  await page.fill('#f-pay0', '4');
+  await pickCat(page, 'transport');
+  await page.click('[data-act=fsave]');
+  // Next expense: Transport stays among the recent three.
+  await page.click('#fab');
+  await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toBeVisible();
+  await expect(page.locator('#sheet [data-act=fcat]')).toHaveCount(3);
 });
 
 test('History keeps All / Out / In / Moves behind the filter chip', async ({ page }) => {

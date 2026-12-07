@@ -37,6 +37,80 @@ export function dateHint(s) {
    currency stay on the main expense path — everyday in Lebanon. Once payback is on, it stays visible. */
 const showPaybackExtra = (f) => !!f.more || f.type === 'advance';
 
+const CAT_TOP = 3;
+
+/**
+ * Categories to show first: the ones used most recently for this kind of entry (expense / income).
+ * With nothing used yet, the list order is fine — Food, Coffee, Groceries for a new expense.
+ */
+function recentCategoryIds(cats, n = CAT_TOP) {
+  const want = new Set(cats.map((c) => c.id));
+  const income = cats[0] && cats[0].type === 'income';
+  const out = [],
+    seen = new Set();
+  const txs = state.tx.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  for (const t of txs) {
+    if (!t.categoryId || !want.has(t.categoryId) || seen.has(t.categoryId)) continue;
+    if (income ? t.type !== 'income' : t.type !== 'expense' && t.type !== 'advance') continue;
+    seen.add(t.categoryId);
+    out.push(t.categoryId);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+/** Chip buttons for a list of categories. */
+function catChips(cats, selected) {
+  return cats
+    .map(
+      (c) =>
+        '<button class="chip" data-act="fcat" data-v="' +
+        esc(c.id) +
+        '" aria-pressed="' +
+        (selected === c.id) +
+        '">' +
+        (c.icon ? esc(c.icon) + ' ' : '') +
+        esc(c.name) +
+        '</button>',
+    )
+    .join('');
+}
+
+/**
+ * Recent categories up front; the rest behind “More categories” so a long list doesn’t dominate the
+ * sheet. A short list is shown in full. The picked category is always kept visible.
+ */
+function categoryPicker(cats, f) {
+  if (!cats.length) return '';
+  if (cats.length <= CAT_TOP + 1) {
+    return '<div class="chips" role="group" aria-label="Category">' + catChips(cats, f.categoryId) + '</div>';
+  }
+  const byId = new Map(cats.map((c) => [c.id, c]));
+  let topIds = recentCategoryIds(cats);
+  // Fill out to three with the list order so a short history still shows a full top row.
+  for (const c of cats) {
+    if (topIds.length >= CAT_TOP) break;
+    if (!topIds.includes(c.id)) topIds.push(c.id);
+  }
+  // Keep the current pick in the top row so a buried choice never looks like it vanished.
+  if (f.categoryId && byId.has(f.categoryId) && !topIds.includes(f.categoryId)) {
+    topIds = [f.categoryId, ...topIds.filter((id) => id !== f.categoryId)].slice(0, CAT_TOP);
+  }
+  const top = topIds.map((id) => byId.get(id)).filter(Boolean);
+  const rest = cats.filter((c) => !topIds.includes(c.id));
+  const open = !!f.catsOpen;
+  let h = '<div class="chips" role="group" aria-label="Category">' + catChips(top, f.categoryId);
+  if (open) h += catChips(rest, f.categoryId);
+  h += '</div>';
+  h +=
+    '<div class="links"><button class="link" data-act="fcats" data-v="' +
+    (open ? '0' : '1') +
+    '">' +
+    (open ? 'Fewer categories' : 'More categories') +
+    '</button></div>';
+  return h;
+}
+
 /* New entries start in the currency of the most recently saved one, not counting balance corrections. */
 function lastCur() {
   let t = null;
@@ -72,6 +146,8 @@ export function newTxForm(type, extra) {
       account: 'wallet',
       // "Someone will pay me back" starts tucked away under More options.
       more: false,
+      // Long category lists start with recent ones; the rest open under “More categories”.
+      catsOpen: false,
     },
     extra || {},
   );
@@ -140,6 +216,7 @@ export function formFromTx(t, mode) {
   }
   // Editing a payback entry keeps that switch open; change alone does not open More.
   f.more = f.type === 'advance';
+  f.catsOpen = false;
   return f;
 }
 
@@ -380,23 +457,7 @@ export function txSheet() {
       '<label class="field"><span>Who will pay you back?</span><input id="f-who" list="whoList" autocomplete="off" value="' +
       esc(f.who) +
       '" placeholder="e.g. Scouts"></label>';
-  else
-    h +=
-      '<div class="chips" role="group" aria-label="Category">' +
-      cats
-        .map(
-          (c) =>
-            '<button class="chip" data-act="fcat" data-v="' +
-            esc(c.id) +
-            '" aria-pressed="' +
-            (f.categoryId === c.id) +
-            '">' +
-            (c.icon ? esc(c.icon) + ' ' : '') +
-            esc(c.name) +
-            '</button>',
-        )
-        .join('') +
-      '</div>';
+  else h += categoryPicker(cats, f);
   h +=
     '<div class="grid2"><label class="field"><span>Note</span><input id="f-note" list="notesList" autocomplete="off" value="' +
     esc(f.note) +
