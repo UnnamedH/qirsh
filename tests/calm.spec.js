@@ -45,8 +45,12 @@ test('categories show the recent few first; the rest open under More categories'
   await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toBeVisible();
   await page.fill('#f-pay0', '4');
   await pickCat(page, 'transport');
+  // Picking must not jump Transport into the top row; that waits until this entry is saved.
+  await page.click('#sheet [data-act=fcats][data-v="0"]');
+  await expect(page.locator('#sheet [data-act=fcat]')).toHaveCount(3);
+  await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toHaveCount(0);
   await page.click('[data-act=fsave]');
-  // Next expense: Transport stays among the recent three.
+  // Next expense: Transport is among the recent three.
   await page.click('#fab');
   await expect(page.locator('#sheet [data-act=fcat][data-v=transport]')).toBeVisible();
   await expect(page.locator('#sheet [data-act=fcat]')).toHaveCount(3);

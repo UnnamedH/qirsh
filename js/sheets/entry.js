@@ -78,7 +78,8 @@ function catChips(cats, selected) {
 
 /**
  * Recent categories up front; the rest behind “More categories” so a long list doesn’t dominate the
- * sheet. A short list is shown in full. The picked category is always kept visible.
+ * sheet. A short list is shown in full. Picking a category does not reshuffle the row — only a
+ * saved entry changes what’s “recent” the next time the sheet opens.
  */
 function categoryPicker(cats, f) {
   if (!cats.length) return '';
@@ -92,13 +93,12 @@ function categoryPicker(cats, f) {
     if (topIds.length >= CAT_TOP) break;
     if (!topIds.includes(c.id)) topIds.push(c.id);
   }
-  // Keep the current pick in the top row so a buried choice never looks like it vanished.
-  if (f.categoryId && byId.has(f.categoryId) && !topIds.includes(f.categoryId)) {
-    topIds = [f.categoryId, ...topIds.filter((id) => id !== f.categoryId)].slice(0, CAT_TOP);
-  }
   const top = topIds.map((id) => byId.get(id)).filter(Boolean);
   const rest = cats.filter((c) => !topIds.includes(c.id));
-  const open = !!f.catsOpen;
+  // Editing an entry whose category is tucked away: open the list so the pick is visible, without
+  // promoting that chip into the top three. Once the person taps More/Fewer, that choice wins.
+  const buried = !!(f.categoryId && !topIds.includes(f.categoryId));
+  const open = f.catsOpen == null ? f.mode === 'edit' && buried : !!f.catsOpen;
   let h = '<div class="chips" role="group" aria-label="Category">' + catChips(top, f.categoryId);
   if (open) h += catChips(rest, f.categoryId);
   h += '</div>';
@@ -216,7 +216,8 @@ export function formFromTx(t, mode) {
   }
   // Editing a payback entry keeps that switch open; change alone does not open More.
   f.more = f.type === 'advance';
-  f.catsOpen = false;
+  // null = open automatically when the saved category sits under More categories.
+  f.catsOpen = null;
   return f;
 }
 
