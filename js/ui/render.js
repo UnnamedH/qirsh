@@ -66,11 +66,11 @@ function renderAlerts() {
     );
   if (view === 'home' && backupDue())
     alerts.push(
-      '<div class="banner"><p>' +
+      '<div class="banner"><p><strong>' +
         (state.lastExport
           ? 'It’s been over a month since your last backup.'
           : 'You haven’t made a backup yet.') +
-        ' Your entries live only on this phone.</p><button class="btn sm primary" data-act="backupNow">Back up</button><button class="btn sm" data-act="backupLater">Later</button></div>',
+        '</strong> Frata keeps everything on this phone only — a backup is your spare copy.</p><button class="btn sm primary" data-act="backupNow">Back up</button><button class="btn sm" data-act="backupLater">Later</button></div>',
     );
   // One nudge at a time: the backup reminder matters more.
   else if (view === 'home' && feedbackTipDue())

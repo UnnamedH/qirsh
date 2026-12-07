@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, setHistFilter } from './helpers.js';
 
 /** Starts empty on a fixed day, with $100 and 500,000 LL in the wallet and a $200 monthly cap. */
 async function setUp(page) {
@@ -56,7 +56,7 @@ test('“Just fix the balance” sets the balance without counting it as spendin
   await page.waitForFunction(() => window.__qirsh);
   expect((await money(page)).wallet).toEqual({ USD: 88, LBP: 650000 });
   await page.click('.tabs [data-act=nav][data-v=history]');
-  await page.click('[data-act=hfilter][data-v=transfer]');
+  await setHistFilter(page, 'transfer');
   await expect(page.locator('#histList .row')).toHaveCount(2);
   await expect(page.locator('#histList .row').first()).toContainText('Balance correction');
 

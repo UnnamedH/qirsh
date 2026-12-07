@@ -90,7 +90,9 @@ test('swiping from an account’s page leaves it for the next tab', async ({ pag
   await openApp(page);
   await page.click('.acc[data-id=whish]');
   await expect(page.locator('#v-history .acct-head')).toBeVisible();
-  await swipe(page, 160);
+  // Lower than the usual y: the account header pushes Search down into the middle of the screen,
+  // and a swipe that starts on the search field is left to the field (moving the caret).
+  await swipe(page, 160, 520);
   await onTab(page, 'home');
   await page.click('.tabs [data-act=nav][data-v=history]');
   await expect(page.locator('#v-history .acct-head')).toHaveCount(0);

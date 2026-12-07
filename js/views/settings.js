@@ -162,8 +162,8 @@ export function renderSettings() {
     supportButtons() +
     '</div></div></section>';
   h +=
-    '<section class="sec" id="backupSec"><h2>Backup</h2><div class="card"><p class="note">' +
-    (state.lastExport ? 'Last export: ' + dayLabel(state.lastExport.slice(0, 10)) + '.' : 'No export yet.') +
+    '<section class="sec" id="backupSec"><h2>Backup</h2><div class="card"><p class="note">Everything stays on this phone. Export a file when you want a spare copy, or to move to another phone.' +
+    (state.lastExport ? ' Last export: ' + dayLabel(state.lastExport.slice(0, 10)) + '.' : '') +
     '</p>' +
     // Two choices; each shows its ways to do it, so the section isn't a wall of buttons.
     '<div class="btn-row"><button class="btn" data-act="backupMode" data-v="out" aria-expanded="' +

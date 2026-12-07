@@ -13,6 +13,11 @@ import { dueNow, recAmount, recName } from '../recurring.js';
 import { quickTab } from '../ui/ui-state.js';
 import { $, MONTHS, cap, dayLabel, esc } from '../util.js';
 
+/* Home has the full stack of sections once there is something to show: the sample, an entry, a budget
+   or a recurring schedule. A blank start stays calm — balance and a nudge to add the first expense. */
+const homeBusy = () =>
+  state.sample || state.tx.length > 0 || state.budgets.length > 0 || state.recurring.length > 0;
+
 /* Safari's Share icon, so the note shows exactly what to tap. */
 const SHARE_ICON =
   '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v9h14v-9h-1"/></svg>';
@@ -78,6 +83,13 @@ export function renderHome() {
     '<div class="moves"><button class="btn sm" data-act="newMove" data-v="exchange"><b aria-hidden="true">⇄</b>Exchange</button></div></section>';
   h += otherAccounts(b);
   h += dueCard();
+  if (!homeBusy()) {
+    h +=
+      '<section class="sec home-start"><p class="empty">Tap <strong>+</strong> to add your first expense.</p>' +
+      '<p class="note">Everything stays on this phone. When you have entries worth keeping, back up from Settings.</p></section>';
+    $('#v-home').innerHTML = h;
+    return;
+  }
   const open = state.tx
     .filter((t) => t.type === 'advance')
     .map((t) => ({ t, o: owed(t) }))

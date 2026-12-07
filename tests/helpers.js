@@ -40,6 +40,19 @@ export const sheetCurrency = (page) =>
 
 export const closeSheet = (page) => page.click('#sheet .sheet-head [data-act=close]');
 
+/** Opens History's filter chip if needed, then picks All / Out / In / Moves. */
+export async function setHistFilter(page, v) {
+  const btn = page.locator(`[data-act=hfilter][data-v=${v}]`);
+  if (!(await btn.isVisible())) await page.click('[data-act=hfilterToggle]');
+  await btn.click();
+}
+
+/** Opens the expense sheet's More options when change, dual pay or paybacks are tucked away. */
+export async function openEntryMore(page) {
+  const more = page.locator('#sheet [data-act=fmore][data-v="1"]');
+  if (await more.count()) await more.click();
+}
+
 /* Frata Plus codes signed with the test key, which the test server puts in js/config.js. */
 const TEST_KEY = JSON.parse(
   fs.readFileSync(new URL('./fixtures/plus-test-key.json', import.meta.url), 'utf8'),

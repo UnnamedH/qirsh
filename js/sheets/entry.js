@@ -24,7 +24,19 @@ import { amountText, txRate, txTitle } from '../ui/format.js';
 import { commit } from '../ui/render.js';
 import { toast } from '../ui/toast.js';
 import { armed } from '../ui/ui-state.js';
-import { $, esc, uid, ymd } from '../util.js';
+import { $, MONTHS, esc, parseYmd, uid, ymd } from '../util.js';
+
+/** A plain reading of a yyyy-mm-dd, so the native date field's ambiguous numbers aren't the only cue. */
+export function dateHint(s) {
+  const d = parseYmd(s);
+  if (!s || Number.isNaN(d.getTime())) return '';
+  return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear();
+}
+
+/* Advanced expense bits (second currency, change, "someone will pay me back") start tucked away. Once any
+   of them is in use on the form, they stay open so nothing already typed disappears. */
+const expenseExtrasForced = (f) => f.type === 'advance' || f.pay.length > 1 || (f.back && f.back.length > 0);
+const showExpenseExtras = (f) => !!f.more || expenseExtrasForced(f);
 
 /* New entries start in the currency of the most recently saved one, not counting balance corrections. */
 function lastCur() {
@@ -59,6 +71,8 @@ export function newTxForm(type, extra) {
       adj: null,
       adj2: null,
       account: 'wallet',
+      // New expenses start simple; "More options" opens change, dual currency and paybacks.
+      more: false,
     },
     extra || {},
   );
@@ -125,6 +139,8 @@ export function formFromTx(t, mode) {
       .filter((c) => k[c] > 0)
       .map((c) => ({ cur: c, v: toInput(k[c], c) }));
   }
+  // Editing something that already uses the extras opens them; a plain expense stays simple.
+  f.more = expenseExtrasForced(f) || !!(f.paid && (f.paid.v || f.adj));
   return f;
 }
 
@@ -284,38 +300,48 @@ export function txSheet() {
   h +=
     moneyLines('pay', isT ? f.pay.slice(0, 1) : f.pay) + (isX ? '' : '<p class="hint" id="f-preview"></p>');
   if (!isT) {
+    // Price-first keeps "Paid with" on the main path; paid + change and paybacks sit under More.
+    // Income still offers a second currency on the main path — it isn't part of that clutter.
     if (isE && priceFirstOn()) h += paidSection(f);
-    else {
-      const links = [];
-      if (f.pay.length === 1)
-        links.push(
-          '<button class="link" data-act="ladd" data-k="pay">+ Also ' +
-            (isE || isA ? 'paid' : 'got') +
-            ' in ' +
-            curLabel(other(f.pay[0].cur)) +
-            '</button>',
-        );
-      if (isE && !f.back.length)
-        links.push('<button class="link" data-act="ladd" data-k="back">+ Got change back</button>');
-      if (links.length) h += '<div class="links">' + links.join('') + '</div>';
-      if (isE && f.back.length)
-        h +=
-          '<div class="sub-lines"><span class="sub-label">Change back</span>' +
-          moneyLines('back', f.back) +
-          '</div>' +
-          (f.back.length === 1
-            ? '<div class="links" style="margin-top:-8px"><button class="link" data-act="ladd" data-k="back">+ Also got ' +
-              curLabel(other(f.back[0].cur)) +
-              ' back</button></div>'
-            : '');
-    }
-    if (isE || isA)
+    else if (f.type === 'income' && f.pay.length === 1)
+      h +=
+        '<div class="links"><button class="link" data-act="ladd" data-k="pay">+ Also got in ' +
+        curLabel(other(f.pay[0].cur)) +
+        '</button></div>';
+    if ((isE || isA) && showExpenseExtras(f)) {
+      if (!(isE && priceFirstOn())) {
+        const links = [];
+        if (f.pay.length === 1)
+          links.push(
+            '<button class="link" data-act="ladd" data-k="pay">+ Also paid in ' +
+              curLabel(other(f.pay[0].cur)) +
+              '</button>',
+          );
+        if (isE && !f.back.length)
+          links.push('<button class="link" data-act="ladd" data-k="back">+ Got change back</button>');
+        if (links.length) h += '<div class="links">' + links.join('') + '</div>';
+        if (isE && f.back.length)
+          h +=
+            '<div class="sub-lines"><span class="sub-label">Change back</span>' +
+            moneyLines('back', f.back) +
+            '</div>' +
+            (f.back.length === 1
+              ? '<div class="links" style="margin-top:-8px"><button class="link" data-act="ladd" data-k="back">+ Also got ' +
+                curLabel(other(f.back[0].cur)) +
+                ' back</button></div>'
+              : '');
+      }
       h +=
         '<button class="chip sm" data-act="fadv" aria-pressed="' +
         isA +
         '">' +
         (isA ? '✓ ' : '') +
         'Someone will pay me back</button>';
+      if (!expenseExtrasForced(f))
+        h +=
+          '<div class="links"><button class="link" data-act="fmore" data-v="0">Fewer options</button></div>';
+    } else if (isE || isA)
+      h += '<div class="links"><button class="link" data-act="fmore" data-v="1">More options</button></div>';
   }
   if (isX) {
     const gc = other(f.pay[0].cur);
@@ -380,7 +406,9 @@ export function txSheet() {
     esc(f.note) +
     '" placeholder="Optional"></label><label class="field"><span>Date</span><input id="f-date" type="date" value="' +
     esc(f.date) +
-    '"></label></div>';
+    '"><span class="date-hint" id="f-date-hint">' +
+    esc(dateHint(f.date)) +
+    '</span></label></div>';
   if (isA && f.mode === 'edit') h += advanceBlock(f);
   if (f.mode === 'edit' && f.correction && (isE || f.type === 'income'))
     h += '<p class="note">A balance correction for ' + esc(accName(f.account)) + '.</p>';
