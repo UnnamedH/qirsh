@@ -283,7 +283,7 @@ function openingFields() {
         '" data-cur="USD" inputmode="decimal" value="' +
         ((state.opening[a.id] || {}).USD || 0) +
         '"></label><label class="field"><span>' +
-        a.name +
+        esc(a.name) +
         ' LL</span>' +
         thousandsInput(
           ' data-open="' + esc(a.id) + '" data-cur="LBP"',
