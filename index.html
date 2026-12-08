@@ -163,6 +163,8 @@
     <div class="toast" id="toast" role="status" hidden></div>
     <input type="file" id="importFile" accept="application/json,.json" hidden />
 
+    <!-- GSAP's browser build, from the app itself. Deferred, so it runs before the app's module, in this order. -->
+    <script defer src="js/vendor/gsap.min.js"></script>
     <script type="module" src="js/main.js"></script>
   </body>
 </html>

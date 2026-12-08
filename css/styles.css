@@ -459,7 +459,6 @@ main .wrap {
   height: 16px;
   color: var(--muted);
   flex: none;
-  transition: transform 0.15s;
 }
 .fold-head[aria-expanded='true'] > svg {
   transform: rotate(90deg);
@@ -841,7 +840,6 @@ button.pie-row[aria-pressed='true'] {
   width: 16px;
   height: 16px;
   color: var(--muted);
-  transition: transform 0.15s;
 }
 .accs-head[aria-expanded='true'] svg {
   transform: rotate(90deg);
@@ -911,7 +909,10 @@ button.pie-row[aria-pressed='true'] {
 }
 /* "Hide amounts": balances blurred, for showing the app to someone. */
 .priv {
-  transition: filter 0.15s;
+  transition:
+    filter 0.15s,
+    transform 0.15s ease-out,
+    opacity 0.15s ease-out;
 }
 .hide-amounts .priv {
   filter: blur(9px);
@@ -1293,6 +1294,28 @@ select,
 textarea,
 label {
   touch-action: manipulation;
+}
+/* Every button shows it was pressed: it dims the moment a finger lands, at once, and comes back as it lifts.
+   Small buttons also shrink a touch; whole rows and wide headers only dim, as a row shrinking looks like it's
+   moving away. Only transform and opacity change. */
+button,
+a.btn {
+  transition:
+    transform 0.15s ease-out,
+    opacity 0.15s ease-out;
+}
+button:active:not(:disabled),
+a.btn:active {
+  opacity: 0.6;
+  transition-duration: 0s;
+}
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.chip:active:not(:disabled),
+.fab:active,
+.seg button:active:not(:disabled),
+.tabs button:active {
+  transform: scale(0.95);
 }
 /* Mouse and trackpad users get feedback before they click. Phones skip it, so a tap leaves no stuck hover. */
 @media (hover: hover) and (pointer: fine) {
@@ -1722,24 +1745,8 @@ a.btn {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: up 0.18s ease-out;
   /* Pulling the sheet down mustn't scroll the page behind it or trigger pull-to-refresh. */
   overscroll-behavior: contain;
-}
-@keyframes up {
-  from {
-    transform: translate(-50%, 24px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translate(-50%, 0);
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheet {
-    animation: none;
-  }
 }
 .grab {
   width: 38px;
@@ -1937,13 +1944,8 @@ a.btn {
   border-radius: var(--r);
   background: var(--surface);
   border: 1px solid var(--line);
-  animation: demo-in 0.4s ease-out both;
-}
-.demo-step:nth-child(2) {
-  animation-delay: 0.7s;
 }
 .demo-step:nth-child(3) {
-  animation-delay: 1.4s;
   border-color: var(--accent);
 }
 .demo-value {
@@ -1951,14 +1953,18 @@ a.btn {
   font-size: 24px;
   font-weight: 600;
 }
-@keyframes demo-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
+/* Reduced motion: everything still changes, it just doesn't move or fade. The animations are GSAP's
+   (js/ui/motion.js), which skips them itself; this catches any CSS transition, such as a press easing back. */
 @media (prefers-reduced-motion: reduce) {
-  .demo-step {
-    animation: none;
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* A press still dims, but nothing shrinks. */
+  button:active,
+  a.btn:active {
+    transform: none !important;
   }
 }

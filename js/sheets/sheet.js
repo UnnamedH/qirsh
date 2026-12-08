@@ -12,6 +12,7 @@ import { repaySheet } from './payback.js';
 import { supportSheet } from './support.js';
 import { termsSheet } from './terms.js';
 import { fitAllThousands } from '../ui/amount.js';
+import { demoSteps, sheetIn } from '../ui/motion.js';
 import { render } from '../ui/render.js';
 import { $ } from '../util.js';
 
@@ -21,9 +22,13 @@ export let form = null,
 export function openSheet(kind) {
   sheetKind = kind;
   $('#toast').hidden = true;
+  const sheet = $('#sheet'),
+    opening = sheet.hidden; // one sheet replaced by another is already in place
   $('#scrim').hidden = false;
-  $('#sheet').hidden = false;
+  sheet.hidden = false;
   drawSheet();
+  if (opening) sheetIn(sheet);
+  if (kind === 'demo') demoSteps([...sheet.querySelectorAll('.demo-step')]);
 }
 
 export function closeSheet() {

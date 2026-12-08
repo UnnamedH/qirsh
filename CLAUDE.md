@@ -7,7 +7,12 @@ README.md has the full feature list, privacy model and file layout; read it firs
 ## Tech stack
 
 - Plain HTML, CSS and native ES modules. **No framework, no bundler, no build step.**
-- All data in `localStorage` (`qirsh.v1`). No server, no network calls, no third-party assets.
+- All data in `localStorage` (`qirsh.v1`). No server, no network calls, nothing loaded from another site.
+- **Animation is GSAP**, served by the app itself: `npm run vendor` copies its browser build to
+  `js/vendor/gsap.min.js`, which `index.html` loads as a deferred classic script (as a module it throws).
+  Import it from `js/vendor/gsap.js`. Every animation lives in `js/ui/motion.js`: transform aliases and
+  `autoAlpha` only, timelines rather than delays, `clearProps` at the end so CSS takes over again, and none
+  under reduced motion (tracked by `gsap.matchMedia()`). CSS keeps only state changes such as `:active`.
 - Dev tooling only: ESLint 9 (flat config), Prettier 3, Playwright, http-server. Node 20+.
 
 ## Commands

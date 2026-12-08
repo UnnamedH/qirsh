@@ -72,7 +72,8 @@ import { DEFAULT_ACCENT, applyTheme, hexRgb } from './theme.js';
 import { amountText, txTitle } from './ui/format.js';
 import { fitThousands } from './ui/amount.js';
 import { commit, render } from './ui/render.js';
-import { swipeEnd, swipeMove, swipeStart } from './ui/swipe.js';
+import { echoPress, slideIn, turnChevron } from './ui/motion.js';
+import { TABS, swipeEnd, swipeMove, swipeStart } from './ui/swipe.js';
 import { setUndoFn, toast, undoFn } from './ui/toast.js';
 import {
   armed,
@@ -93,8 +94,10 @@ import { isSampleBudget, isSampleTx } from './sample.js';
 import { $, addDays, firstGlyph, parseYmd, uid, ymd } from './util.js';
 import { byWeek, historyList, historyTxs, reportMonth, syncHistAnchor } from './views/history.js';
 
-/* Shows a tab, from the tab bar or at the end of a swipe. */
-function goTab(v) {
+/* Shows a tab, from the tab bar or at the end of a swipe. A tap slides the tab in from the side it sits on
+   in the tab bar; a swipe has already moved it, so `slide` is false then. */
+function goTab(v, slide = false) {
+  const dir = Math.sign(TABS.indexOf(v) - TABS.indexOf(view));
   hist.account = null;
   // A tab always opens at its start: Settings itself, not the Accounts or Categories page left open.
   setUi.page = null;
@@ -102,6 +105,17 @@ function goTab(v) {
   closeSheet();
   render();
   window.scrollTo(0, 0);
+  if (slide && dir) slideIn([$('#v-' + v)], dir);
+}
+
+/* After History steps to another month or week: the date and what's under it slide in from the side of the
+   arrow tapped. The controls that stay the same (Month/Week, List/Trends, the filters) stay still. */
+function slidePeriod(dir) {
+  const page = $('#v-history');
+  const moving = [...page.children].filter(
+    (el) => !el.matches('.acct-head, .month-switch, .seg.wide, .filters, .btn-row'),
+  );
+  slideIn([page.querySelector('.month-switch strong'), ...moving], dir);
 }
 
 document.addEventListener('click', (e) => {
@@ -110,6 +124,7 @@ document.addEventListener('click', (e) => {
   const act = el.dataset.act,
     v = el.dataset.v,
     id = el.dataset.id;
+  echoPress(el);
   if (
     act !== 'delCat' &&
     act !== 'wipe' &&
@@ -125,7 +140,7 @@ document.addEventListener('click', (e) => {
     setArmed(null);
   switch (act) {
     case 'nav':
-      goTab(v);
+      goTab(v, true);
       break;
     case 'new':
       // On an account's page, a new entry starts in that account.
@@ -245,11 +260,13 @@ document.addEventListener('click', (e) => {
       if (state.settings.homeFold[v]) delete state.settings.homeFold[v];
       else state.settings.homeFold[v] = true;
       commit();
+      turnChevron($('[data-act=fold][data-v="' + v + '"] > svg'));
       break;
     case 'toggleAccs': {
       const open = el.getAttribute('aria-expanded') === 'true';
       state.settings.accountsOpen = !open;
       commit();
+      turnChevron($('.accs-head svg'));
       break;
     }
     case 'accAdd': {
@@ -720,6 +737,7 @@ document.addEventListener('click', (e) => {
       if (byWeek()) hist.week = addDays(hist.week, 7 * +v);
       else hist.month = new Date(hist.month.getFullYear(), hist.month.getMonth() + +v, 1);
       render();
+      slidePeriod(+v);
       break;
     case 'hmode':
       hist.mode = v;

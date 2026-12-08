@@ -7,6 +7,7 @@ Frata (فراطة) is Lebanese for small change. The app used to be called Qirsh
 Live at **https://frata.cc/**, and at the old address, https://unnamedh.github.io/qirsh/, until everyone has moved their data across. It can be installed to the home screen on iPhone and Android, and it always opens from the phone, with or without a connection.
 
 Plain HTML, CSS and JavaScript modules: no framework and no build step. The host serves the files as they are.
+Animations use [GSAP](https://gsap.com), copied into `js/vendor/` so it's served by the app itself.
 
 ## Features
 
