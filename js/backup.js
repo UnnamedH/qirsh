@@ -67,7 +67,7 @@ export function exportRescued() {
   if (!raw) return;
   try {
     download(raw, 'qirsh-unreadable-' + ymd(new Date()) + '.txt', 'text/plain');
-    toast('Saving the unreadable data');
+    toast('Saving the unreadable data…');
   } catch (e) {
     toast('Saving failed.');
   }
@@ -78,7 +78,7 @@ export function exportSave() {
     download(exportText(), exportName(), 'application/json');
     markExported();
     render();
-    toast('Saving ' + exportName());
+    toast('Saving ' + exportName() + '…');
   } catch (e) {
     toast('Saving failed. Use Copy JSON instead.');
   }
@@ -134,7 +134,7 @@ export async function saveFile(blob, name) {
   }
   try {
     downloadBlob(blob, name);
-    toast('Saving ' + name);
+    toast('Saving ' + name + '…');
   } catch (e) {
     toast('Saving failed.');
   }

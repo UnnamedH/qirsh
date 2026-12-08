@@ -118,6 +118,14 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   `manifest.webmanifest`; `tests/precache.spec.js` checks the copies match.
 - **frata.cc** is deployed by Cloudflare from `main` (`wrangler.jsonc`, no build step). Only the paths
   let back in by `.assetsignore` are published; a new top-level app file or folder must be added there.
+- **Animations are plain CSS on shared tokens.** Use `--dur-fast` / `--dur` / `--dur-slow` and `--ease-out` / `--ease-in`
+  (in `:root`), animate only `transform` and `opacity` (never `transition: all`, never `stroke-width` or `filter`), and
+  put SVG transforms on the shape with `transform-box: fill-box; transform-origin: center`. The one
+  `prefers-reduced-motion` block at the end of the stylesheet ends every animation and transition at once, so a new one
+  needs nothing extra; `js/ui/swipe.js` reads the same tokens (`cssMs`) and skips its slides. `tests/motion.spec.js`
+  checks the stylesheet. No animation library: the app has no third-party code.
+- **Small guideline details:** tappable non-buttons (`[data-act]`, the ring) keep `touch-action: manipulation`; the
+  "Skip to content" link and `<main id="main">` stay; placeholders and "Saving…"-style notices end with `…`.
 - **New feature or substantial bug fix?** Add an entry at the top of `CHANGELOG` in `js/changelog.js`
   (next `v`, today's date, short plain bullets). It pops up as "What's new" for everyone after the update,
   so leave out small or hidden fixes, tips and notes that already explain themselves, and layout tweaks.

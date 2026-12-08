@@ -37,6 +37,22 @@
     U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* "Skip to content": the first thing a keyboard reaches, hidden until it has focus. */
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip:focus-visible {
+  top: max(8px, env(safe-area-inset-top, 0px));
+}
 /* Base reset and safe-area padding for phones with a notch. */
 :root {
   color-scheme: light;
@@ -80,6 +96,14 @@ img {
   --f-body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --f-num: 'Geist Mono', ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
   --r: 14px;
+  /* Motion: one set of durations and easings, so everything moves the same way (js/ui/swipe.js reads these too).
+     Only transform and opacity are animated. */
+  --dur-fast: 0.15s;
+  --dur: 0.2s;
+  --dur-slow: 0.4s;
+  --stagger: 0.7s;
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   /* Category colours (js/core/colors.js): a slot each, the same on every screen. */
   --cat-0: #257de0;
   --cat-1: #f47230;
@@ -459,7 +483,7 @@ main .wrap {
   height: 16px;
   color: var(--muted);
   flex: none;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .fold-head[aria-expanded='true'] > svg {
   transform: rotate(90deg);
@@ -750,16 +774,19 @@ button.row {
 /* A slice or its legend row can be picked: the picked slice grows and the rest fade back. */
 .pie circle[data-act] {
   cursor: pointer;
+  /* Each slice grows from the middle of the ring (its own box is centred there), and only by transform and opacity. */
+  transform-box: fill-box;
+  transform-origin: center;
   transition:
-    opacity 0.15s,
-    stroke-width 0.15s;
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 .pie.has-sel circle {
   opacity: 0.28;
 }
 .pie.has-sel circle.sel {
   opacity: 1;
-  stroke-width: 8;
+  transform: scale(1.07);
 }
 /* The middle sits over the ring, so it must let taps through to the slices. */
 .pie-total {
@@ -841,7 +868,7 @@ button.pie-row[aria-pressed='true'] {
   width: 16px;
   height: 16px;
   color: var(--muted);
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .accs-head[aria-expanded='true'] svg {
   transform: rotate(90deg);
@@ -910,9 +937,6 @@ button.pie-row[aria-pressed='true'] {
   margin: -8px 0 -6px;
 }
 /* "Hide amounts": balances blurred, for showing the app to someone. */
-.priv {
-  transition: filter 0.15s;
-}
 .hide-amounts .priv {
   filter: blur(9px);
   user-select: none;
@@ -1291,7 +1315,9 @@ a,
 input,
 select,
 textarea,
-label {
+label,
+[data-act],
+.pie svg {
   touch-action: manipulation;
 }
 /* Mouse and trackpad users get feedback before they click. Phones skip it, so a tap leaves no stuck hover. */
@@ -1722,7 +1748,7 @@ a.btn {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: up 0.18s ease-out;
+  animation: up var(--dur) var(--ease-out);
   /* Pulling the sheet down mustn't scroll the page behind it or trigger pull-to-refresh. */
   overscroll-behavior: contain;
 }
@@ -1734,11 +1760,6 @@ a.btn {
   to {
     transform: translate(-50%, 0);
     opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheet {
-    animation: none;
   }
 }
 .grab {
@@ -1937,13 +1958,13 @@ a.btn {
   border-radius: var(--r);
   background: var(--surface);
   border: 1px solid var(--line);
-  animation: demo-in 0.4s ease-out both;
+  animation: demo-in var(--dur-slow) var(--ease-out) both;
 }
 .demo-step:nth-child(2) {
-  animation-delay: 0.7s;
+  animation-delay: var(--stagger);
 }
 .demo-step:nth-child(3) {
-  animation-delay: 1.4s;
+  animation-delay: calc(var(--stagger) * 2);
   border-color: var(--accent);
 }
 .demo-value {
@@ -1957,8 +1978,17 @@ a.btn {
     transform: translateY(8px);
   }
 }
+/* Anyone who has asked their phone for less motion gets none: every animation and transition finishes at once, and
+   the swipe code (js/ui/swipe.js) skips its slides. A new animation needs nothing extra to follow this. */
 @media (prefers-reduced-motion: reduce) {
-  .demo-step {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }

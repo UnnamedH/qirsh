@@ -427,9 +427,9 @@ function categoriesPage() {
                     (used(c.id)
                       ? ' Its ' +
                         used(c.id) +
-                        ' entries move to "' +
+                        ' entries move to “' +
                         esc(catName(type === 'expense' ? 'other' : 'other-in')) +
-                        '".'
+                        '”.'
                       : '') +
                     '</p>'
                   : ''),
@@ -438,7 +438,7 @@ function categoriesPage() {
         );
       })
       .join('') +
-    '<p class="label">New category</p><div class="cat-row"><input class="input emoji" id="newCatIcon" placeholder="+" autocomplete="off" aria-label="Emoji for new category"><input class="input" id="newCatName" placeholder="Name" aria-label="New category name">' +
+    '<p class="label">New category</p><div class="cat-row"><input class="input emoji" id="newCatIcon" placeholder="+" autocomplete="off" aria-label="Emoji for new category"><input class="input" id="newCatName" placeholder="Name…" aria-label="New category name">' +
     '<select class="input" id="newCatType" style="flex:0 0 auto;width:auto" aria-label="Type"><option value="expense">Spending</option><option value="income">Income</option></select></div>' +
     '<div class="btn-row"><button class="btn sm" data-act="addCat">Add category</button></div></div></section>'
   );

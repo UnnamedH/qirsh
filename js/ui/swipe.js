@@ -18,6 +18,10 @@ let busy = false;
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* How long a slide lasts, in milliseconds, from the same CSS variables every animation uses (--dur, --dur-fast). */
+const cssMs = (name) =>
+  Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) * 1000) || 200;
+
 /* Fields keep their own touch behaviour (moving the caret, selecting text). */
 const isField = (el) => !!el.closest('input, textarea, select, [contenteditable]');
 
@@ -135,16 +139,16 @@ export function swipeEnd(goTab) {
         settle();
         return;
       }
-      el.style.transition = 'transform 0.16s ease-in';
+      el.style.transition = 'transform var(--dur-fast) var(--ease-in)';
       el.style.transform = 'translate(-50%, 100%)';
       setTimeout(() => {
         closeSheet();
         settle();
-      }, 160);
+      }, cssMs('--dur-fast'));
     } else {
-      el.style.transition = 'transform 0.16s ease-out';
+      el.style.transition = 'transform var(--dur-fast) var(--ease-out)';
       el.style.transform = '';
-      setTimeout(settle, 170);
+      setTimeout(settle, cssMs('--dur-fast') + 10);
     }
     return;
   }
@@ -163,12 +167,12 @@ export function swipeEnd(goTab) {
   };
   if (reduced()) return end();
   busy = true;
-  const ease = 'transform 0.2s ease-out';
+  const ease = 'transform var(--dur) var(--ease-out)';
   el.style.transition = ease;
   el.style.transform = done ? 'translateX(' + -g2.dir * width() + 'px)' : '';
   if (next) {
     next.style.transition = ease;
     next.style.transform = done ? 'translateX(0)' : 'translateX(' + g2.dir * width() + 'px)';
   }
-  setTimeout(end, 200);
+  setTimeout(end, cssMs('--dur'));
 }
