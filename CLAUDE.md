@@ -124,6 +124,11 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   `prefers-reduced-motion` block at the end of the stylesheet ends every animation and transition at once, so a new one
   needs nothing extra; `js/ui/swipe.js` reads the same tokens (`cssMs`) and skips its slides. `tests/motion.spec.js`
   checks the stylesheet. No animation library: the app has no third-party code.
+- **Views and sheets are redrawn, so a CSS transition never sees a state change.** `js/ui/motion.js` does it instead
+  (FLIP): `drawView()` and `drawSheet()` note the old state and animate the new one (a `.seg` highlight slides, a toggle's
+  chevron turns and its panel fades in, pie slices and Trends bars ease), and a tap that closes an open panel fades it out
+  first. A toggle with `aria-expanded` needs `aria-controls` naming its panel's id for that. Tests that read state right
+  after tapping a closing toggle must wait (`expect.poll`), since the change lands when the fade ends.
 - **Small guideline details:** tappable non-buttons (`[data-act]`, the ring) keep `touch-action: manipulation`; the
   "Skip to content" link and `<main id="main">` stay; placeholders and "Saving…"-style notices end with `…`.
 - **New feature or substantial bug fix?** Add an entry at the top of `CHANGELOG` in `js/changelog.js`

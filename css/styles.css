@@ -483,7 +483,6 @@ main .wrap {
   height: 16px;
   color: var(--muted);
   flex: none;
-  transition: transform var(--dur-fast) var(--ease-out);
 }
 .fold-head[aria-expanded='true'] > svg {
   transform: rotate(90deg);
@@ -774,12 +773,10 @@ button.row {
 /* A slice or its legend row can be picked: the picked slice grows and the rest fade back. */
 .pie circle[data-act] {
   cursor: pointer;
-  /* Each slice grows from the middle of the ring (its own box is centred there), and only by transform and opacity. */
+  /* Each slice grows from the middle of the ring (its own box is centred there). The change is animated by
+     js/ui/motion.js, since the chart is redrawn rather than changed in place. */
   transform-box: fill-box;
   transform-origin: center;
-  transition:
-    opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
 }
 .pie.has-sel circle {
   opacity: 0.28;
@@ -868,7 +865,6 @@ button.pie-row[aria-pressed='true'] {
   width: 16px;
   height: 16px;
   color: var(--muted);
-  transition: transform var(--dur-fast) var(--ease-out);
 }
 .accs-head[aria-expanded='true'] svg {
   transform: rotate(90deg);
@@ -936,6 +932,17 @@ button.pie-row[aria-pressed='true'] {
   align-items: center;
   margin: -8px 0 -6px;
 }
+.fold-body,
+.opening {
+  display: flex;
+  flex-direction: column;
+}
+.fold-body {
+  gap: 10px;
+}
+.opening {
+  gap: 12px;
+}
 /* "Hide amounts": balances blurred, for showing the app to someone. */
 .hide-amounts .priv {
   filter: blur(9px);
@@ -997,6 +1004,7 @@ button.pie-row[aria-pressed='true'] {
 
 /* segmented */
 .seg {
+  position: relative;
   display: inline-flex;
   background: var(--line);
   border-radius: 10px;
@@ -1004,6 +1012,8 @@ button.pie-row[aria-pressed='true'] {
   gap: 2px;
 }
 .seg button {
+  position: relative;
+  z-index: 1;
   border: 0;
   background: none;
   padding: 6px 12px;
@@ -1012,10 +1022,24 @@ button.pie-row[aria-pressed='true'] {
   font-weight: 500;
   color: var(--muted);
 }
-.seg button[aria-pressed='true'] {
+.seg button[aria-pressed='true'],
+.seg-glide {
   background: var(--surface);
   color: var(--fg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+/* The highlight sliding to a new choice (js/ui/motion.js): laid under the buttons, while the chosen button's own
+   background waits for it to land. */
+.seg-glide {
+  position: absolute;
+  z-index: 0;
+  border-radius: 8px;
+  transform-origin: left center;
+  pointer-events: none;
+}
+.seg button.gliding[aria-pressed='true'] {
+  background: none;
+  box-shadow: none;
 }
 .seg.wide {
   display: flex;

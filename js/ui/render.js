@@ -12,6 +12,7 @@ import { $, DAYS, MONTHS, esc } from '../util.js';
 import { renderBudgets } from '../views/budgets.js';
 import { renderHistory } from '../views/history.js';
 import { renderHome } from '../views/home.js';
+import { noteBefore, playAfter } from './motion.js';
 import { renderSettings } from '../views/settings.js';
 
 export function render() {
@@ -42,9 +43,16 @@ export function render() {
 }
 
 /** Draws one tab's content. A swipe also uses it to draw the tab coming in next to the current one. */
+/* The view drawn last: only a redraw of the same one is animated (js/ui/motion.js), not a change of tab. */
+let lastDrawn = null;
+
 export function drawView(v) {
+  const el = $('#v-' + v),
+    before = lastDrawn === v ? noteBefore(el) : null;
   ({ home: renderHome, history: renderHistory, budgets: renderBudgets, settings: renderSettings })[v]();
-  fitAllThousands($('#v-' + v));
+  fitAllThousands(el);
+  playAfter(el, before);
+  lastDrawn = v;
 }
 
 /* Warnings shown above every view while there is a problem with saved data. */

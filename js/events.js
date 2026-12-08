@@ -56,6 +56,7 @@ import { setNewsList } from './sheets/news.js';
 import { afterRepay, repayForm, saveRepay } from './sheets/payback.js';
 import { PALETTE_SIZE, pickColour } from './core/colors.js';
 import { openFromLink } from './shortcuts.js';
+import { closePanel } from './ui/motion.js';
 import { closeSheet, drawSheet, focusSoon, form, openSheet, setForm, sheetKind } from './sheets/sheet.js';
 import {
   KEY,
@@ -107,6 +108,20 @@ function goTab(v) {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
+  // A tap that closes an open panel lets it fade out first (js/ui/motion.js), then does what it does. A second tap
+  // while it fades does nothing, so a quick double tap can't open it straight back.
+  const closing = closePanel(el);
+  if (closing) {
+    if (el.dataset.closing) return;
+    el.dataset.closing = '1';
+    closing.then(() => onAct(el));
+    return;
+  }
+  onAct(el);
+});
+
+/* What each tap does, by the element's data-act. */
+function onAct(el) {
   const act = el.dataset.act,
     v = el.dataset.v,
     id = el.dataset.id;
@@ -1042,7 +1057,7 @@ document.addEventListener('click', (e) => {
       }
       break;
   }
-});
+}
 
 /* Checks the typed Frata Plus code on the phone and, if it's genuine, keeps it with the data. */
 async function unlockPlus() {

@@ -14,6 +14,7 @@ import { termsSheet } from './terms.js';
 import { fitAllThousands } from '../ui/amount.js';
 import { render } from '../ui/render.js';
 import { $ } from '../util.js';
+import { noteBefore, playAfter } from '../ui/motion.js';
 
 export let form = null,
   sheetKind = null;
@@ -27,6 +28,7 @@ export function openSheet(kind) {
 }
 
 export function closeSheet() {
+  lastSheet = null;
   if (sheetKind === 'news') markSeen();
   const wasDemo = sheetKind === 'demo';
   if (wasDemo) markPriceTipDone();
@@ -38,8 +40,12 @@ export function closeSheet() {
   if (wasDemo) render();
 }
 
+/* The sheet drawn last: only a redraw of the same sheet is animated, not a new one opening. */
+let lastSheet = null;
+
 export function drawSheet() {
-  const el = $('#sheet');
+  const el = $('#sheet'),
+    before = lastSheet === sheetKind && !el.hidden ? noteBefore(el) : null;
   el.innerHTML =
     '<div class="grab"></div>' +
     (sheetKind === 'tx'
@@ -74,6 +80,8 @@ export function drawSheet() {
   if (sheetKind === 'adjust') updateAdjustPreview();
   if (el.querySelector('#f-pay0') && !form.id && !form.noFocus) focusSoon('#f-pay0', 60);
   form.noFocus = true;
+  playAfter(el, before);
+  lastSheet = sheetKind;
 }
 
 /**

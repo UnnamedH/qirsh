@@ -166,13 +166,13 @@ export function renderSettings() {
     (state.lastExport ? 'Last export: ' + dayLabel(state.lastExport.slice(0, 10)) + '.' : 'No export yet.') +
     '</p>' +
     // Two choices; each shows its ways to do it, so the section isn't a wall of buttons.
-    '<div class="btn-row"><button class="btn" data-act="backupMode" data-v="out" aria-expanded="' +
+    '<div class="btn-row"><button class="btn" data-act="backupMode" data-v="out" aria-controls="backupOut" aria-expanded="' +
     (setUi.backup === 'out') +
-    '">Back up</button><button class="btn" data-act="backupMode" data-v="in" aria-expanded="' +
+    '">Back up</button><button class="btn" data-act="backupMode" data-v="in" aria-controls="backupIn" aria-expanded="' +
     (setUi.backup === 'in') +
     '">Restore</button></div>' +
     (setUi.backup === 'out'
-      ? '<div class="btn-row"><button class="btn sm" data-act="exportShare">Share</button><button class="btn sm" data-act="exportSave">Save file</button><button class="btn sm" data-act="exportCopy">Copy JSON</button></div>'
+      ? '<div class="btn-row" id="backupOut"><button class="btn sm" data-act="exportShare">Share</button><button class="btn sm" data-act="exportSave">Save file</button><button class="btn sm" data-act="exportCopy">Copy JSON</button></div>'
       : '') +
     '<div id="exportOut"></div>' +
     (rescuedData()
@@ -183,7 +183,7 @@ export function renderSettings() {
         '</button></div></div>'
       : '') +
     (setUi.backup === 'in'
-      ? '<div class="btn-row"><button class="btn sm" data-act="importPick">Import file</button><button class="btn sm ghost" data-act="importPaste">Paste JSON</button></div>'
+      ? '<div class="btn-row" id="backupIn"><button class="btn sm" data-act="importPick">Import file</button><button class="btn sm ghost" data-act="importPaste">Paste JSON</button></div>'
       : '') +
     '<div id="importArea"></div>' +
     (pendingImport
@@ -335,12 +335,12 @@ function accountsPage() {
   return (
     '<section class="sec" id="accountsSec"><h2>Accounts</h2><div class="card">' +
     accountRows() +
-    '<div class="links"><button class="link" data-act="toggleOpening" aria-expanded="' +
+    '<div class="links"><button class="link" data-act="toggleOpening" aria-controls="openingFields" aria-expanded="' +
     showOpening +
     '">' +
     (showOpening ? 'Hide starting balances' : 'Edit starting balances') +
     '</button></div>' +
-    (showOpening ? openingFields() : '') +
+    (showOpening ? '<div class="opening" id="openingFields">' + openingFields() + '</div>' : '') +
     '</div></section>'
   );
 }
@@ -349,7 +349,9 @@ function accountsPage() {
    so it is easy to avoid, but nothing stops two sharing. */
 function colourChoices(c, list) {
   return (
-    '<div class="swatches cat-swatches" role="group" aria-label="Colour for ' +
+    '<div class="swatches cat-swatches" id="colours-' +
+    esc(c.id) +
+    '" role="group" aria-label="Colour for ' +
     esc(c.name) +
     '">' +
     COLOUR_NAMES.map((name, slot) => {
@@ -395,6 +397,8 @@ function categoriesPage() {
             .map(
               (c, i) =>
                 '<div class="cat-row"><button class="cat-dot" data-act="catColour" data-id="' +
+                esc(c.id) +
+                '" aria-controls="colours-' +
                 esc(c.id) +
                 '" style="--c:var(--cat-' +
                 c.color +

@@ -9,7 +9,11 @@ test('each Home section folds to a summary of what’s inside, and is remembered
   await expect(section(page, 'quick').locator('.list')).toBeVisible();
   await expect(section(page, 'quick').locator('.fold-sum')).toHaveCount(0);
 
-  for (const k of ['owed', 'quick', 'month', 'budgets']) await page.click(`[data-act=fold][data-v=${k}]`);
+  // Each section fades out before it folds, so wait for one before tapping the next.
+  for (const k of ['owed', 'quick', 'month', 'budgets']) {
+    await page.click(`[data-act=fold][data-v=${k}]`);
+    await expect(section(page, k).locator('.fold-body')).toHaveCount(0);
+  }
   expect((await appState(page)).settings.homeFold).toEqual({
     owed: true,
     quick: true,
