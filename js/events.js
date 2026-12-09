@@ -72,7 +72,7 @@ import { DEFAULT_ACCENT, applyTheme, hexRgb } from './theme.js';
 import { amountText, txTitle } from './ui/format.js';
 import { fitThousands } from './ui/amount.js';
 import { commit, render } from './ui/render.js';
-import { echoPress, slideIn, turnChevron } from './ui/motion.js';
+import { closePanel, echoPress, slideIn } from './ui/motion.js';
 import { TABS, swipeEnd, swipeMove, swipeStart } from './ui/swipe.js';
 import { setUndoFn, toast, undoFn } from './ui/toast.js';
 import {
@@ -121,6 +121,20 @@ function slidePeriod(dir) {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
+  // A tap that closes an open panel lets it fade out first (js/ui/motion.js), then does what it does. A second tap
+  // while it fades does nothing, so a quick double tap can't open it straight back.
+  const closing = closePanel(el);
+  if (closing) {
+    if (el.dataset.closing) return;
+    el.dataset.closing = '1';
+    closing.then(() => onAct(el));
+    return;
+  }
+  onAct(el);
+});
+
+/* What each tap does, by the element's data-act. */
+function onAct(el) {
   const act = el.dataset.act,
     v = el.dataset.v,
     id = el.dataset.id;
@@ -260,13 +274,11 @@ document.addEventListener('click', (e) => {
       if (state.settings.homeFold[v]) delete state.settings.homeFold[v];
       else state.settings.homeFold[v] = true;
       commit();
-      turnChevron($('[data-act=fold][data-v="' + v + '"] > svg'));
       break;
     case 'toggleAccs': {
       const open = el.getAttribute('aria-expanded') === 'true';
       state.settings.accountsOpen = !open;
       commit();
-      turnChevron($('.accs-head svg'));
       break;
     }
     case 'accAdd': {
@@ -1060,7 +1072,7 @@ document.addEventListener('click', (e) => {
       }
       break;
   }
-});
+}
 
 /* Checks the typed Frata Plus code on the phone and, if it's genuine, keeps it with the data. */
 async function unlockPlus() {

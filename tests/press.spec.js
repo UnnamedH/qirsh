@@ -60,14 +60,3 @@ test('a sheet rises as it opens', async ({ page }) => {
   expect(rise).toEqual([24]);
   await expect(page.locator('#sheet')).toBeVisible();
 });
-
-test('a fold’s chevron turns as the section opens or closes', async ({ page }) => {
-  await openApp(page);
-  await page.click('[data-act=fold][data-v=quick]');
-  const turn = await page.evaluate(() =>
-    window.__qirsh.gsap
-      .getTweensOf(document.querySelector('[data-act=fold][data-v=quick] > svg'))
-      .map((t) => [t.vars.startAt.rotation, t.vars.rotation]),
-  );
-  expect(turn).toEqual([[90, 0]]);
-});

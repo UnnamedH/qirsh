@@ -123,6 +123,15 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   `manifest.webmanifest`; `tests/precache.spec.js` checks the copies match.
 - **frata.cc** is deployed by Cloudflare from `main` (`wrangler.jsonc`, no build step). Only the paths
   let back in by `.assetsignore` are published; a new top-level app file or folder must be added there.
+- **Views and sheets are redrawn, so a CSS transition never sees a state change.** `js/ui/motion.js` animates it with
+  GSAP instead (FLIP): `drawView()` and `drawSheet()` call `noteBefore()` / `playAfter()` (a `.seg` highlight slides, a
+  toggle's chevron turns and its panel fades in, pie slices and Trends bars ease), and a tap that closes an open panel
+  fades it out first (`closePanel()`). Content that slides or fades in uses `opacity`, not `autoAlpha`, so it is
+  readable and tappable from its first frame. Tests slow GSAP with `gsap.globalTimeline.timeScale()` and read its
+  tweens through `window.__qirsh.gsap`. A toggle with `aria-expanded` needs `aria-controls` naming its panel's id for that. Tests that read state right
+  after tapping a closing toggle must wait (`expect.poll`), since the change lands when the fade ends.
+- **Small guideline details:** tappable non-buttons (`[data-act]`, the ring) keep `touch-action: manipulation`; the
+  "Skip to content" link and `<main id="main">` stay; placeholders and "Saving…"-style notices end with `…`.
 - **New feature or substantial bug fix?** Add an entry at the top of `CHANGELOG` in `js/changelog.js`
   (next `v`, today's date, short plain bullets). It pops up as "What's new" for everyone after the update,
   so leave out small or hidden fixes, tips and notes that already explain themselves, and layout tweaks.

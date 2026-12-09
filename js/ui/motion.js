@@ -1,4 +1,5 @@
-/* Every animation in the app, made with GSAP: slides between tabs and periods, sheets, presses and chevrons. */
+/* Every animation in the app, made with GSAP: slides between tabs and periods, sheets, presses, and the redraw
+   animations (sliders, toggles, pie and Trends picks). */
 import { gsap } from '../vendor/gsap.js';
 
 // 1. Setup, once for the app: one feel for every tween unless it says otherwise.
@@ -66,17 +67,6 @@ export function echoPress(el) {
   });
 }
 
-/* A fold's chevron turns to its new side after a tap redraws it (the stylesheet holds the end angle). */
-export function turnChevron(svg) {
-  if (reduce || !svg) return;
-  const open = svg.parentElement.getAttribute('aria-expanded') === 'true';
-  gsap.fromTo(
-    svg,
-    { rotation: open ? 0 : 90 },
-    { rotation: open ? 90 : 0, duration: 0.15, ease: 'power2.out', clearProps: 'transform' },
-  );
-}
-
 /* The sheet rises into place as it opens. The stylesheet centres it with translateX(-50%); xPercent does the
    same while the tween runs, so the two agree. */
 export function sheetIn(sheet) {
@@ -133,4 +123,151 @@ export function demoSteps(steps) {
   if (reduce || !steps.length) return;
   const tl = gsap.timeline({ defaults: { duration: 0.4, ease: 'power1.out' } });
   steps.forEach((step, i) => tl.from(step, { y: 8, autoAlpha: 0, clearProps: CLEAR }, i ? '+=0.3' : 0));
+}
+
+// 4. Redraws. Views and sheets are drawn again from scratch (innerHTML), so nothing on screen "changes": the
+//    elements are new. noteBefore() reads the old look just before a redraw and playAfter() animates the new
+//    elements from it just after (FLIP). All reads happen in noteBefore, all writes in playAfter.
+
+/* What identifies "the same thing" across a redraw. */
+const segKey = (seg) => {
+  const b = seg.querySelector('button[data-act]');
+  return b ? b.dataset.act + '|' + (b.dataset.id || '') : null;
+};
+const toggleKey = (t) => t.dataset.act + '|' + (t.dataset.v || '') + '|' + (t.dataset.id || '');
+/* Things whose look changes with a pick, by selector and key: the pie's slices and the Trends bars. */
+const MORPH = [
+  ['.pie circle[data-id]', (e) => 'pie|' + e.dataset.id],
+  ['.trend-col[data-v] .trend-bar', (e) => 'bar|' + e.closest('.trend-col').dataset.v],
+];
+
+/** The panel a toggle opens and closes (its aria-controls), if it's on screen. */
+const panelOf = (t) => {
+  const id = t.getAttribute('aria-controls');
+  return id ? document.getElementById(id) : null;
+};
+
+/* The scale a CSS transform gives (a pie slice that is picked grows to 1.07), read from its matrix. */
+const scaleOf = (e) => {
+  const t = getComputedStyle(e).transform;
+  return t && t !== 'none' ? new DOMMatrix(t).a : 1;
+};
+
+/** Notes what's on screen in `el` before it is redrawn, or null when nothing would be animated. */
+export function noteBefore(el) {
+  if (!el || reduce) return null;
+  const segs = new Map(),
+    toggles = new Map(),
+    morph = new Map();
+  el.querySelectorAll('.seg').forEach((seg) => {
+    const k = segKey(seg),
+      on = seg.querySelector('[aria-pressed="true"]');
+    if (!k || !on) return;
+    // Two controls alike can't be told apart after the redraw, so neither slides.
+    if (segs.has(k)) return segs.set(k, null);
+    const s = seg.getBoundingClientRect(),
+      r = on.getBoundingClientRect();
+    segs.set(k, { left: r.left - s.left, top: r.top - s.top, width: r.width });
+  });
+  el.querySelectorAll('[aria-expanded][data-act]').forEach((t) => {
+    const svg = t.querySelector('svg');
+    toggles.set(toggleKey(t), {
+      open: t.getAttribute('aria-expanded') === 'true',
+      turn: svg ? gsap.getProperty(svg, 'rotation') : null,
+    });
+  });
+  for (const [sel, key] of MORPH)
+    el.querySelectorAll(sel).forEach((e) =>
+      morph.set(key(e), { opacity: +getComputedStyle(e).opacity, scale: scaleOf(e) }),
+    );
+  return { segs, toggles, morph };
+}
+
+/** Animates `el`'s new drawing from what noteBefore() saw. */
+export function playAfter(el, before) {
+  if (!el || !before || reduce) return;
+  // A segmented control's highlight slides from the old choice to the new one. The highlight is a stand-in laid
+  // under the buttons for the slide (.seg-glide); the chosen button's own background waits until it lands.
+  el.querySelectorAll('.seg').forEach((seg) => {
+    const k = segKey(seg),
+      was = k && before.segs.get(k),
+      on = seg.querySelector('[aria-pressed="true"]');
+    if (!was || !on) return;
+    const s = seg.getBoundingClientRect(),
+      r = on.getBoundingClientRect(),
+      left = r.left - s.left,
+      top = r.top - s.top;
+    if (Math.abs(was.left - left) < 1 && Math.abs(was.top - top) < 1 && Math.abs(was.width - r.width) < 1)
+      return;
+    const glide = document.createElement('span');
+    glide.className = 'seg-glide';
+    glide.setAttribute('aria-hidden', 'true');
+    gsap.set(glide, { left, top, width: r.width, height: r.height });
+    seg.appendChild(glide);
+    on.classList.add('gliding');
+    const landed = () => {
+      glide.remove();
+      on.classList.remove('gliding');
+    };
+    gsap.fromTo(
+      glide,
+      { x: was.left - left, y: was.top - top, scaleX: was.width / r.width, transformOrigin: 'left center' },
+      { x: 0, y: 0, scaleX: 1, ease: 'power2.out', onComplete: landed, onInterrupt: landed },
+    );
+  });
+  // A toggle that changed: its chevron turns, and a panel that has just opened fades down into place.
+  el.querySelectorAll('[aria-expanded][data-act]').forEach((t) => {
+    const was = before.toggles.get(toggleKey(t)),
+      open = t.getAttribute('aria-expanded') === 'true';
+    if (!was || was.open === open) return;
+    const svg = t.querySelector('svg');
+    if (svg && was.turn !== null) {
+      const now = gsap.getProperty(svg, 'rotation');
+      if (now !== was.turn)
+        gsap.fromTo(
+          svg,
+          { rotation: was.turn },
+          { rotation: now, duration: 0.15, ease: 'power2.out', clearProps: 'transform' },
+        );
+    }
+    const p = open && panelOf(t);
+    // Opacity, not autoAlpha: the panel is readable and tappable from its first frame.
+    if (p) gsap.fromTo(p, { y: -6, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out', clearProps: CLEAR });
+  });
+  // A pie slice or a Trends bar whose look changed eases into it. A slice's size is eased through the --grow
+  // variable its CSS scales by, not with GSAP's scale: GSAP scales SVG about its own origin and leaves a transform
+  // attribute behind, which moves the slice off the ring's centre.
+  for (const [sel, key] of MORPH)
+    el.querySelectorAll(sel).forEach((e) => {
+      const was = before.morph.get(key(e));
+      if (!was) return;
+      const opacity = +getComputedStyle(e).opacity,
+        scale = scaleOf(e);
+      if (was.opacity === opacity && was.scale === scale) return;
+      gsap.fromTo(
+        e,
+        { opacity: was.opacity, '--grow': was.scale },
+        { opacity, '--grow': scale, duration: 0.15, ease: 'power2.out', clearProps: 'opacity,--grow' },
+      );
+    });
+}
+
+/**
+ * When a tap is about to close an open panel, fades the panel up and out first. Resolves when it's gone; the caller
+ * then carries out the tap. Null when the tap closes nothing, or with reduced motion (the tap happens at once).
+ */
+export function closePanel(t) {
+  if (reduce || t.getAttribute('aria-expanded') !== 'true') return null;
+  const p = panelOf(t);
+  if (!p) return null;
+  return new Promise((resolve) =>
+    gsap.to(p, {
+      y: -6,
+      autoAlpha: 0,
+      duration: 0.15,
+      ease: 'power2.in',
+      onComplete: resolve,
+      onInterrupt: resolve,
+    }),
+  );
 }
