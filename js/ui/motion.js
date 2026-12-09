@@ -5,6 +5,21 @@ import { gsap } from '../vendor/gsap.js';
 // 1. Setup, once for the app: one feel for every tween unless it says otherwise.
 gsap.defaults({ duration: 0.2, ease: 'power3.out' });
 
+/* GSAP's ticker asks for a frame on every screen refresh from its first animation on, even with nothing moving,
+   which keeps a phone working while the app just sits open. It goes to sleep once nothing is left to play; any new
+   animation wakes it again (GSAP does that itself), so an idle app costs nothing. Only after two idle ticks in a
+   row: a new tween wakes the ticker, which ticks at once, before the tween has joined the timeline, and sleeping
+   then would strand it. A delayed tween that hasn't started counts as something to play. */
+let idleTicks = 0;
+gsap.ticker.add(() => {
+  const playing = gsap.globalTimeline.getChildren(false, true, true).some((a) => !a.paused());
+  idleTicks = playing ? 0 : idleTicks + 1;
+  if (idleTicks >= 2) {
+    idleTicks = 0;
+    gsap.ticker.sleep();
+  }
+});
+
 /* Kept current by gsap.matchMedia(), so turning on reduced motion in the phone's settings takes effect at once.
    One of the two always matches, so the handler runs again whenever the setting changes. */
 let reduce = false;
