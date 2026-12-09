@@ -216,3 +216,11 @@ test('a negative balance shows as a placeholder and can be corrected', async ({ 
   await page.click('[data-act=asave]');
   expect((await money(page)).wallet.USD).toBe(-10);
 });
+
+test('the LL field is wide enough to show every digit typed', async ({ page }) => {
+  await setUp(page);
+  await correct(page, 'wallet');
+  await page.fill('#a-LBP', '1234567');
+  const clipped = await page.$eval('#a-LBP', (el) => el.scrollWidth > el.clientWidth);
+  expect(clipped).toBe(false);
+});
