@@ -1,5 +1,5 @@
 /* Hiding balances on Home, choosing an entry's account, and each account's own page. */
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
 
 /** Starts empty, with $100 in the wallet and $50 on Whish. */
 async function setUp(page) {
@@ -44,7 +44,7 @@ test('an expense can be paid straight from Whish, chosen in the entry form', asy
   await page.fill('#f-pay0', '12');
   await page.click('[data-act=facct][data-v=whish]');
   await expect(page.locator('#f-pay0'), 'typed amount kept').toHaveValue('12');
-  await page.click('[data-act=fcat][data-v=groceries]');
+  await pickCat(page, 'groceries');
   await page.click('[data-act=fsave]');
 
   const b = await balances(page);
@@ -88,13 +88,13 @@ test('tapping an account shows its entries, balance and Correct balance', async 
   await page.fill('#f-pay0', '5');
   await page.click('[data-act=facct][data-v=whish]');
   await page.fill('#f-note', 'Phone top-up');
-  await page.click('[data-act=fcat][data-v=phone]');
+  await pickCat(page, 'phone');
   await page.click('[data-act=fsave]');
   await page.click('#fab');
   await page.click('[data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '3');
   await page.fill('#f-note', 'Coffee from wallet');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
 
   await page.click('.acc[data-id=whish]');

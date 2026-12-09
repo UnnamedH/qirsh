@@ -1,4 +1,4 @@
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
 
 test('opens with example data and the main sections', async ({ page }) => {
   await openApp(page);
@@ -15,7 +15,7 @@ test('an added expense is saved and survives a reload', async ({ page }) => {
   await page.click('#fab');
   await page.click('#sheet [data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '7');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   await page.reload();
   await page.waitForFunction(() => window.__qirsh);
@@ -108,7 +108,7 @@ test.describe('on iPhone', () => {
     await page.click('#fab');
     await page.click('[data-act=lcur][data-v=USD]');
     await page.fill('#f-pay0', '4');
-    await page.click('[data-act=fcat][data-v=coffee]');
+    await pickCat(page, 'coffee');
     await page.click('[data-act=fsave]');
 
     // Entries of their own now: the note comes back, with the way to keep them.

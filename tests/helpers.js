@@ -40,6 +40,29 @@ export const sheetCurrency = (page) =>
 
 export const closeSheet = (page) => page.click('#sheet .sheet-head [data-act=close]');
 
+/** Opens History's filter chip if needed, then picks All / Out / In / Moves. */
+export async function setHistFilter(page, v) {
+  const btn = page.locator(`[data-act=hfilter][data-v=${v}]`);
+  if (!(await btn.isVisible())) await page.click('[data-act=hfilterToggle]');
+  await btn.click();
+}
+
+/** Opens the expense sheet's More options when “Someone will pay me back” is tucked away. */
+export async function openEntryMore(page) {
+  const more = page.locator('#sheet [data-act=fmore][data-v="1"]');
+  if (await more.count()) await more.click();
+}
+
+/** Picks a category on the open entry sheet, expanding the + chip when it is tucked away. */
+export async function pickCat(page, id) {
+  const btn = page.locator('#sheet [data-act=fcat][data-v="' + id + '"]');
+  if (!(await btn.isVisible())) {
+    const more = page.locator('#sheet [data-act=fcats][data-v="1"]');
+    if (await more.count()) await more.click();
+  }
+  await btn.click();
+}
+
 /* Frata Plus codes signed with the test key, which the test server puts in js/config.js. */
 const TEST_KEY = JSON.parse(
   fs.readFileSync(new URL('./fixtures/plus-test-key.json', import.meta.url), 'utf8'),

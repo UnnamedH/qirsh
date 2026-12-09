@@ -4,6 +4,17 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 27,
+    date: '2026-12-07',
+    items: [
+      'A fresh start on Home stays calm: just your balance and a nudge to add the first expense. Quick add, the month and budgets appear once you have something to show.',
+      'New expenses keep change and paying in two currencies on the main form (everyday here). “Someone will pay me back” sits under More options.',
+      'The category row shows the three you used most recently; tap the + chip for the rest.',
+      'In History, All / Out / In / Moves sit behind one filter chip so the list isn’t buried under toggles.',
+      'Backup wording is clearer that your data stays on the phone, and the date on an entry shows in plain words beside the picker.',
+    ],
+  },
+  {
     v: 26,
     date: '2026-12-02',
     items: [

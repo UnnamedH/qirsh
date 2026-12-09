@@ -1,4 +1,4 @@
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
 
 /* Every entry keeps the rate of the day it was saved, so changing the app's rate doesn't change past months. */
 
@@ -16,7 +16,7 @@ const addLL = async (page, thousands, cat = 'food') => {
   await page.click('#fab');
   await page.click('#sheet [data-act=lcur][data-v=LBP]');
   await page.fill('#f-pay0', thousands);
-  await page.click(`[data-act=fcat][data-v=${cat}]`);
+  await pickCat(page, cat);
   await page.click('[data-act=fsave]');
 };
 

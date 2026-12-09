@@ -1,4 +1,4 @@
-import { test, expect, openApp, sheetCurrency, closeSheet } from './helpers.js';
+import { test, expect, openApp, sheetCurrency, closeSheet, pickCat } from './helpers.js';
 
 test('new entries start in the last used currency', async ({ page }) => {
   await openApp(page);
@@ -8,7 +8,7 @@ test('new entries start in the last used currency', async ({ page }) => {
   expect(await sheetCurrency(page)).toBe('USD');
   await page.click('#sheet [data-act=lcur][data-v=LBP]');
   await page.fill('#f-pay0', '150');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
 
   await page.click('#fab');
@@ -21,7 +21,7 @@ test('new entries start in the last used currency', async ({ page }) => {
   expect(await sheetCurrency(page)).toBe('LBP');
   await page.click('#sheet [data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '650');
-  await page.click('[data-act=fcat][data-v=salary]');
+  await pickCat(page, 'salary');
   await page.click('[data-act=fsave]');
   await page.click('#fab');
   expect(await sheetCurrency(page)).toBe('USD');
@@ -80,7 +80,7 @@ for (const time of ['00:20', '09:00', '13:00', '23:30']) {
     await page.click('#fab');
     await page.click('#sheet [data-act=lcur][data-v=USD]');
     await page.fill('#f-pay0', '5');
-    await page.click('[data-act=fcat][data-v=coffee]');
+    await pickCat(page, 'coffee');
     await page.fill('#f-note', 'Test latte');
     await page.click('[data-act=fsave]');
 

@@ -1,4 +1,4 @@
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
 
 /** A fresh start with $100 and no LL in the wallet, at the default rate of 89,500, typing price first. */
 async function freshWallet(page, style = 'price') {
@@ -31,7 +31,7 @@ test('price first: 385,000 LL paid with $10, with the change worked out', async 
   await expect(page.locator('#f-adj')).toHaveValue('510');
   await expect(page.locator('#f-adjhint')).toContainText('89,500');
 
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
   const t = await lastTx(page);
   expect(t).toMatchObject({ amount: 10, currency: 'USD', priceCur: 'LBP', back: { USD: 0, LBP: 510000 } });
@@ -46,7 +46,7 @@ test('the change the shop actually gave is kept, with the shop’s rate', async 
   await page.fill('#f-adj', '500');
   await expect(page.locator('#f-adjhint')).toHaveText('That’s 88,500 LL per $1.');
   await page.fill('#f-note', 'Lunch');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
 
   const t = await lastTx(page);
@@ -86,7 +86,7 @@ test('paying less than the price: the rest paid on top is worked out', async ({ 
   await page.fill('#f-paid', '4');
   await expect(page.locator('#f-adjlabel')).toHaveText('You also paid');
   await expect(page.locator('#f-adj')).toHaveValue('27');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
   expect(await lastTx(page)).toMatchObject({ amount: 4, currency: 'USD', amount2: 27000, priceCur: 'LBP' });
   expect(await wallet(page)).toEqual({ USD: 96, LBP: 73000 });
@@ -99,7 +99,7 @@ test('change in the same currency: $7 paid with $10', async ({ page }) => {
   await page.click('#sheet [data-act=paidCur][data-v=USD]');
   await page.fill('#f-paid', '10');
   await expect(page.locator('#f-adj')).toHaveValue('3');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   const t = await lastTx(page);
   expect(t).toMatchObject({ amount: 10, currency: 'USD', back: { USD: 3 } });
@@ -113,7 +113,7 @@ test('a mistyped change is caught before saving', async ({ page }) => {
   await page.click('[data-act=paidAdd]');
   await page.fill('#f-paid', '10');
   await page.fill('#f-adj', '5000');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
   await expect(page.locator('#f-err')).toContainText('Check the amounts');
   expect((await appState(page)).tx).toHaveLength(0);
@@ -126,7 +126,7 @@ test('removing "Paid with" saves a plain expense', async ({ page }) => {
   await page.fill('#f-paid', '10');
   await page.click('[data-act=paidRm]');
   await expect(page.locator('#f-paid')).toHaveCount(0);
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
   const t = await lastTx(page);
   expect(t).toMatchObject({ amount: 385000, currency: 'LBP' });
@@ -138,7 +138,7 @@ test('LL amounts are typed in thousands everywhere', async ({ page }) => {
   await freshWallet(page);
   const typed = async (value) => {
     await startExpense(page, 'LBP', value);
-    await page.click('[data-act=fcat][data-v=food]');
+    await pickCat(page, 'food');
     await page.click('[data-act=fsave]');
     return (await lastTx(page)).amount;
   };
@@ -212,7 +212,7 @@ test('change in both currencies: $5 back and the rest in LL', async ({ page }) =
   await page.fill('#f-adj2', '5');
   // $5 is 447,500 LL, so 62,500 LL is left, rounded to 63,000
   await expect(page.locator('#f-adj')).toHaveValue('63');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
   expect(await lastTx(page)).toMatchObject({ amount: 10, currency: 'USD', back: { USD: 5, LBP: 63000 } });
   expect(await wallet(page)).toEqual({ USD: 95, LBP: 63000 });
@@ -249,6 +249,7 @@ test('paid + change is the default; Settings can switch to price first', async (
   await page.click('#fab');
   await expect(page.locator('[data-act=paidAdd]')).toHaveCount(0);
   await expect(page.locator('[data-act=ladd][data-k=back]')).toHaveCount(1);
+  await expect(page.locator('[data-act=fmore][data-v="1"]')).toHaveCount(1);
   await page.click('#sheet .sheet-head [data-act=close]');
 
   await page.click('.tabs [data-act=nav][data-v=settings]');
@@ -274,7 +275,7 @@ test('paid + change: $10 paid, 500,000 LL back, the way it was before', async ({
   // And $2 back as well
   await page.click('[data-act=ladd][data-k=back]');
   await page.fill('#f-back1', '2');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.fill('#f-note', 'Lunch');
   await page.click('[data-act=fsave]');
   const t = await lastTx(page);
@@ -297,7 +298,7 @@ test('an entry made price first keeps its price when edited as paid + change', a
   await page.fill('#f-paid', '10');
   await page.fill('#f-adj', '500');
   await page.fill('#f-note', 'Lunch');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
 
   await page.evaluate(() => (window.__qirsh.state.settings.entryStyle = 'paid'));
@@ -346,7 +347,7 @@ test('typed amounts: decimal commas work, and anything that isn’t a number is 
   await page.click('#fab');
   await page.click('[data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '12abc');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   await expect(page.locator('#f-err')).toHaveText('Amounts must be numbers above zero.');
   await page.fill('#f-pay0', '4,50');
