@@ -1868,7 +1868,9 @@ a.btn {
 /* LL fields are sized to their text (js/ui/amount.js) so the fixed ",000" follows the number. */
 .thousands input {
   flex: 0 0 auto;
-  max-width: calc(100% - 4ch);
+  /* The width set by fitThousands() is the text's; padding must sit outside it or the last digits are cut off. */
+  box-sizing: content-box;
+  max-width: calc(100% - 4ch - 14px);
   padding-right: 0;
 }
 .k-suffix {
