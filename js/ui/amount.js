@@ -27,11 +27,15 @@ export function amountField({ id, value, cur, label, attrs = '', small = false }
 }
 
 /** A plain settings-style field holding an LL amount in thousands, with the ",000" label after it. */
-export function thousandsInput(attrs, value, label) {
+export function thousandsInput(attrs, value, label, placeholder = '', allowMinus = false) {
   return (
     '<span class="k-box thousands"><input class="num"' +
     attrs +
-    ' inputmode="decimal" autocomplete="off" value="' +
+    ' inputmode="' +
+    (allowMinus ? 'text' : 'decimal') +
+    '" autocomplete="off" placeholder="' +
+    esc(placeholder) +
+    '" value="' +
     esc(value) +
     '" aria-label="' +
     esc(label) +
