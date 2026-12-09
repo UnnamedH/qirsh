@@ -31,8 +31,9 @@ export function slideIn(els, dir) {
   if (reduce || !targets.length) return;
   gsap.fromTo(
     targets,
-    { x: 28 * dir, autoAlpha: 0 },
-    { x: 0, autoAlpha: 1, overwrite: true, clearProps: CLEAR },
+    // Opacity, not autoAlpha: content sliding in stays visible to screen readers and tappable from the first frame.
+    { x: 28 * dir, opacity: 0 },
+    { x: 0, opacity: 1, overwrite: true, clearProps: CLEAR },
   );
 }
 

@@ -31,15 +31,16 @@ test('a pressed button dims at once; small ones shrink a touch, rows only dim', 
 test('Add again on a recent entry: the redrawn entry fades back from pressed', async ({ page }) => {
   await openApp(page);
   await page.click('[data-act=quickTab][data-v=recent]');
-  const key = await page.locator('[data-act=repeat]').first().getAttribute('data-key');
-  await page.click('[data-act=repeat] >> nth=0');
-  const fades = await page.evaluate(
-    (key) =>
-      window.__qirsh.gsap
-        .getTweensOf(document.querySelector('[data-act=repeat][data-key="' + CSS.escape(key) + '"]'))
-        .map((t) => t.vars.startAt.autoAlpha),
-    key,
-  );
+  // Tapped and checked in one go: the fade is over in a quarter of a second. It starts on the next frame.
+  const fades = await page.evaluate(async () => {
+    const btn = document.querySelector('[data-act=repeat]'),
+      key = btn.dataset.key;
+    btn.click();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return window.__qirsh.gsap
+      .getTweensOf(document.querySelector('[data-act=repeat][data-key="' + CSS.escape(key) + '"]'))
+      .map((t) => t.vars.startAt.autoAlpha);
+  });
   expect(fades).toEqual([0.6]);
 });
 
