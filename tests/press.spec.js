@@ -50,13 +50,81 @@ test('with reduced motion a press still dims, but nothing shrinks', async ({ pag
   expect(await pressed(page, '#fab')).toEqual({ opacity: 0.6, scale: 1 });
 });
 
-test('a sheet rises as it opens', async ({ page }) => {
+/** Where the tweens on the sheet start from, and go to, as a share of its height (100 is out of sight below). */
+const sheetMoves = () =>
+  window.__qirsh.gsap
+    .getTweensOf(document.querySelector('#sheet'))
+    .map((t) => [t.vars.startAt ? t.vars.startAt.yPercent : null, t.vars.yPercent]);
+
+test('a sheet slides all the way up from the bottom as it opens, the page behind dimming with it', async ({
+  page,
+}) => {
   await openApp(page);
-  // Tapped and checked in one go: the rise is over in a fifth of a second.
-  const rise = await page.evaluate(() => {
-    document.querySelector('#fab').click();
-    return window.__qirsh.gsap.getTweensOf(document.querySelector('#sheet')).map((t) => t.vars.startAt.y);
-  });
-  expect(rise).toEqual([24]);
+  // Tapped and checked in one go: the slide is over in a third of a second.
+  const moves = await page.evaluate(
+    (sheetMoves) => {
+      document.querySelector('#fab').click();
+      return [
+        eval(sheetMoves)(),
+        window.__qirsh.gsap.getTweensOf(document.querySelector('#scrim')).map((t) => t.vars.startAt.opacity),
+      ];
+    },
+    '(' + sheetMoves + ')',
+  );
+  expect(moves).toEqual([[[100, 0]], [0]]);
   await expect(page.locator('#sheet')).toBeVisible();
+});
+
+test('closing slides it back down before it goes: it takes no taps meanwhile, and can come straight back', async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.click('#fab');
+  await expect(page.locator('#sheet')).toBeVisible();
+  const closing = await page.evaluate(
+    (sheetMoves) => {
+      window.__qirsh.gsap.globalTimeline.timeScale(0.05); // slowed right down, to look at it on the way
+      document.querySelector('#sheet [data-act=close]').click();
+      const sheet = document.querySelector('#sheet');
+      return {
+        moves: eval(sheetMoves)(),
+        shown: !sheet.hidden,
+        inert: sheet.inert,
+        scrimTaps: getComputedStyle(document.querySelector('#scrim')).pointerEvents,
+      };
+    },
+    '(' + sheetMoves + ')',
+  );
+  expect(closing).toEqual({ moves: [[null, 100]], shown: true, inert: true, scrimTaps: 'none' });
+  // Opened again on its way down: it comes back up and takes taps again.
+  const back = await page.evaluate(
+    (sheetMoves) => {
+      document.querySelector('#fab').click();
+      const sheet = document.querySelector('#sheet');
+      return { moves: eval(sheetMoves)(), inert: sheet.inert };
+    },
+    '(' + sheetMoves + ')',
+  );
+  expect(back).toEqual({ moves: [[100, 0]], inert: false });
+  await page.evaluate(() => {
+    window.__qirsh.gsap.globalTimeline.timeScale(1); // returns the timeline: not sent back to the test
+  });
+  await expect(page.locator('#sheet')).toBeVisible();
+  // Closed for real, it's gone once it has slid away.
+  await page.click('#sheet [data-act=close]');
+  await expect(page.locator('#sheet')).toBeHidden();
+  await expect(page.locator('#scrim')).toBeHidden();
+});
+
+test('with reduced motion a sheet opens and closes at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  const states = await page.evaluate(() => {
+    const sheet = document.querySelector('#sheet');
+    document.querySelector('#fab').click();
+    const open = !sheet.hidden;
+    document.querySelector('#sheet [data-act=close]').click();
+    return [open, sheet.hidden, document.querySelector('#scrim').hidden];
+  });
+  expect(states).toEqual([true, true, true]);
 });

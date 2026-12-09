@@ -140,7 +140,7 @@ export function swipeEnd(goTab) {
     // Far enough, or a quick flick, closes it; otherwise it springs back.
     if (dy > Math.min(140, h * 0.25) || (dy > 40 && dy / ms > 0.6))
       settleSheet(el, h, () => {
-        closeSheet();
+        closeSheet(true); // already out of sight
         settle();
       });
     else settleSheet(el, 0, settle);

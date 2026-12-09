@@ -12,7 +12,7 @@ import { repaySheet } from './payback.js';
 import { supportSheet } from './support.js';
 import { termsSheet } from './terms.js';
 import { fitAllThousands } from '../ui/amount.js';
-import { demoSteps, noteBefore, playAfter, sheetIn } from '../ui/motion.js';
+import { demoSteps, noteBefore, playAfter, sheetIn, sheetOut } from '../ui/motion.js';
 import { render } from '../ui/render.js';
 import { $ } from '../util.js';
 
@@ -23,7 +23,9 @@ export function openSheet(kind) {
   sheetKind = kind;
   $('#toast').hidden = true;
   const sheet = $('#sheet'),
-    opening = sheet.hidden; // one sheet replaced by another is already in place
+    // One sheet replaced by another is already in place; one still sliding away comes back up.
+    opening = sheet.hidden || sheet.inert;
+  sheet.inert = false;
   $('#scrim').hidden = false;
   sheet.hidden = false;
   drawSheet();
@@ -31,15 +33,30 @@ export function openSheet(kind) {
   if (kind === 'demo') demoSteps([...sheet.querySelectorAll('.demo-step')]);
 }
 
-export function closeSheet() {
+/**
+ * Closes the sheet: it slides down out of sight, then hides. While it slides it can't be tapped (inert), so a
+ * second tap on Save does nothing. `instant` is for a sheet already out of sight, such as one swiped down.
+ */
+export function closeSheet(instant = false) {
   lastSheet = null;
   if (sheetKind === 'news') markSeen();
   const wasDemo = sheetKind === 'demo';
   if (wasDemo) markPriceTipDone();
-  $('#scrim').hidden = true;
-  $('#sheet').hidden = true;
+  const sheet = $('#sheet'),
+    hide = () => {
+      if (sheetKind) return; // opened again while it slid away
+      sheet.inert = false;
+      $('#scrim').hidden = true;
+      sheet.hidden = true;
+    };
+  // Cleared first: hide() checks it, and runs at once when the sheet isn't animated.
   sheetKind = null;
   form = null;
+  if (instant || sheet.hidden) hide();
+  else {
+    sheet.inert = true;
+    sheetOut(sheet, hide);
+  }
   // The tip banner on Home goes away once the demo has been seen, however it was closed.
   if (wasDemo) render();
 }

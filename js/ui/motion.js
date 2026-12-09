@@ -67,15 +67,46 @@ export function echoPress(el) {
   });
 }
 
-/* The sheet rises into place as it opens. The stylesheet centres it with translateX(-50%); xPercent does the
-   same while the tween runs, so the two agree. */
+/* The sheet's slide in or out, kept so the next one can stop it: killTweensOf() doesn't reach tweens inside a
+   timeline, and a slide-out left running would hide the sheet and clear its styles in the middle of a rise. */
+let sheetTl = null;
+const stopSheet = () => {
+  if (sheetTl) sheetTl.kill();
+  sheetTl = null;
+};
+
+/* A sheet slides all the way up from the bottom edge as it opens, the page behind dimming with it. The stylesheet
+   centres it with translateX(-50%); xPercent does the same while the tween runs, so the two agree. */
 export function sheetIn(sheet) {
-  if (reduce) return;
-  gsap.fromTo(
-    sheet,
-    { x: 0, xPercent: -50, y: 24, autoAlpha: 0.6 },
-    { y: 0, autoAlpha: 1, duration: 0.18, ease: 'power2.out', clearProps: CLEAR },
-  );
+  stopSheet();
+  const scrim = document.getElementById('scrim');
+  gsap.set(scrim, { clearProps: 'pointerEvents' });
+  if (reduce) return gsap.set([sheet, scrim], { clearProps: CLEAR });
+  sheetTl = gsap.timeline({ defaults: { duration: 0.32, ease: 'power3.out' } });
+  sheetTl
+    .fromTo(sheet, { x: 0, xPercent: -50, y: 0, yPercent: 100 }, { yPercent: 0, clearProps: CLEAR })
+    .fromTo(scrim, { opacity: 0 }, { opacity: 1, clearProps: 'opacity' }, '<');
+}
+
+/**
+ * A sheet slides back down out of sight as it closes, and the page behind brightens with it; `done` then hides
+ * them. The dimmed page stops catching taps at once, so what's behind can be tapped straight away.
+ */
+export function sheetOut(sheet, done) {
+  stopSheet();
+  if (reduce) return done();
+  const scrim = document.getElementById('scrim');
+  gsap.set(scrim, { pointerEvents: 'none' });
+  sheetTl = gsap.timeline({
+    defaults: { duration: 0.22, ease: 'power2.in' },
+    onComplete: () => {
+      sheetTl = null;
+      done();
+      gsap.set(sheet, { clearProps: CLEAR });
+      gsap.set(scrim, { clearProps: 'opacity,pointerEvents' });
+    },
+  });
+  sheetTl.to(sheet, { x: 0, xPercent: -50, yPercent: 100 }).to(scrim, { opacity: 0 }, '<');
 }
 
 /* Places a dragged sheet `y` pixels below its spot, while the finger is on it. */
