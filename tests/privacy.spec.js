@@ -1,4 +1,4 @@
-import { test, expect, openApp } from './helpers.js';
+import { test, expect, openApp, pickCat } from './helpers.js';
 
 /** Uses most of the app: every tab, the entry and budget sheets, What's new and the monthly report. */
 async function useTheApp(page) {
@@ -6,7 +6,7 @@ async function useTheApp(page) {
     await page.click(`.tabs [data-act=nav][data-v=${v}]`);
   await page.click('#fab');
   await page.fill('#f-pay0', '3');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   await page.click('.tabs [data-act=nav][data-v=budgets]');
   await page.click('#v-budgets [data-act=newBudget]');

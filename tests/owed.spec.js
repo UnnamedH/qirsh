@@ -1,4 +1,4 @@
-import { test, expect, openApp } from './helpers.js';
+import { test, expect, openApp, openEntryMore, setHistFilter, pickCat } from './helpers.js';
 
 /** Wallet total in USD, overall budget spent, and whether Home shows "Owed to you". */
 const money = (page) =>
@@ -40,6 +40,7 @@ test('paying for others stays out of budgets; paybacks are not income', async ({
   // Add the entry
   await page.click('#fab');
   await page.fill('#f-pay0', '100');
+  await openEntryMore(page);
   await page.click('[data-act=fadv]');
   await expect(page.locator('#f-who')).toHaveCount(1);
   await expect(page.locator('[data-act=fcat]')).toHaveCount(0);
@@ -87,19 +88,19 @@ test('paying for others stays out of budgets; paybacks are not income', async ({
 
   // Cannot turn the switch off while paybacks exist
   await page.click('[data-act=fadv]');
-  await page.click('[data-act=fcat][data-v=food]');
+  await pickCat(page, 'food');
   await page.click('[data-act=fsave]');
   await expect(page.locator('#f-err')).toContainText('paybacks recorded');
   await page.click('#sheet .sheet-head [data-act=close]');
 
   // History: not under Out, both kinds under Moves; a payback opens its own sheet
   await page.click('[data-act=nav][data-v=history]');
-  await page.click('[data-act=hfilter][data-v=expense]');
+  await setHistFilter(page, 'expense');
   await expect(page.locator('#histList .row')).toHaveCount(0);
-  await page.click('[data-act=hfilter][data-v=transfer]');
+  await setHistFilter(page, 'transfer');
   await expect(page.locator('#histList')).toContainText('Camp supplies');
   await expect(page.locator('#histList')).toContainText('Paid back by Scouts');
-  await page.click('[data-act=hfilter][data-v=all]');
+  await setHistFilter(page, 'all');
   await page.locator('#histList .row', { hasText: '+$60' }).click();
   await expect(page.locator('#sheet h2')).toHaveText('Edit payback');
   await page.click('#sheet .sheet-head [data-act=close]');

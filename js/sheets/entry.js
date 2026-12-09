@@ -24,7 +24,97 @@ import { amountText, txRate, txTitle } from '../ui/format.js';
 import { commit } from '../ui/render.js';
 import { toast } from '../ui/toast.js';
 import { armed } from '../ui/ui-state.js';
-import { $, esc, uid, ymd } from '../util.js';
+import { $, MONTHS, esc, parseYmd, uid, ymd } from '../util.js';
+
+/** A plain reading of a yyyy-mm-dd, so the native date field's ambiguous numbers aren't the only cue. */
+export function dateHint(s) {
+  const d = parseYmd(s);
+  if (!s || Number.isNaN(d.getTime())) return '';
+  return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear();
+}
+
+/* "Someone will pay me back" is the uncommon path, so it sits under More options. Change and a second
+   currency stay on the main expense path — everyday in Lebanon. Once payback is on, it stays visible. */
+const showPaybackExtra = (f) => !!f.more || f.type === 'advance';
+
+const CAT_TOP = 3;
+
+/**
+ * Categories to show first: the ones used most recently for this kind of entry (expense / income).
+ * With nothing used yet, the list order is fine — Food, Coffee, Groceries for a new expense.
+ */
+function recentCategoryIds(cats, n = CAT_TOP) {
+  const want = new Set(cats.map((c) => c.id));
+  const income = cats[0] && cats[0].type === 'income';
+  const out = [],
+    seen = new Set();
+  const txs = state.tx.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  for (const t of txs) {
+    if (!t.categoryId || !want.has(t.categoryId) || seen.has(t.categoryId)) continue;
+    if (income ? t.type !== 'income' : t.type !== 'expense' && t.type !== 'advance') continue;
+    seen.add(t.categoryId);
+    out.push(t.categoryId);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+/** Chip buttons for a list of categories. */
+function catChips(cats, selected) {
+  return cats
+    .map(
+      (c) =>
+        '<button class="chip" data-act="fcat" data-v="' +
+        esc(c.id) +
+        '" aria-pressed="' +
+        (selected === c.id) +
+        '">' +
+        (c.icon ? esc(c.icon) + ' ' : '') +
+        esc(c.name) +
+        '</button>',
+    )
+    .join('');
+}
+
+/**
+ * Recent categories up front; the rest behind a “+” chip so a long list doesn’t dominate the
+ * sheet. A short list is shown in full. Picking a category does not reshuffle the row — only a
+ * saved entry changes what’s “recent” the next time the sheet opens.
+ */
+function categoryPicker(cats, f) {
+  if (!cats.length) return '';
+  if (cats.length <= CAT_TOP + 1) {
+    return '<div class="chips" role="group" aria-label="Category">' + catChips(cats, f.categoryId) + '</div>';
+  }
+  const byId = new Map(cats.map((c) => [c.id, c]));
+  let topIds = recentCategoryIds(cats);
+  // Fill out to three with the list order so a short history still shows a full top row.
+  for (const c of cats) {
+    if (topIds.length >= CAT_TOP) break;
+    if (!topIds.includes(c.id)) topIds.push(c.id);
+  }
+  const top = topIds.map((id) => byId.get(id)).filter(Boolean);
+  const rest = cats.filter((c) => !topIds.includes(c.id));
+  // Editing an entry whose category is tucked away: open the list so the pick is visible, without
+  // promoting that chip into the top three. Once the person taps +/−, that choice wins.
+  const buried = !!(f.categoryId && !topIds.includes(f.categoryId));
+  const open = f.catsOpen == null ? f.mode === 'edit' && buried : !!f.catsOpen;
+  // Same bubble style as a category; + opens the rest, − tucks them away again.
+  const more =
+    '<button class="chip chip-more" data-act="fcats" data-v="' +
+    (open ? '0' : '1') +
+    '" aria-label="' +
+    (open ? 'Fewer categories' : 'More categories') +
+    '" aria-expanded="' +
+    open +
+    '">' +
+    (open ? '−' : '+') +
+    '</button>';
+  let h = '<div class="chips" role="group" aria-label="Category">' + catChips(top, f.categoryId);
+  if (open) h += catChips(rest, f.categoryId);
+  h += more + '</div>';
+  return h;
+}
 
 /* New entries start in the currency of the most recently saved one, not counting balance corrections. */
 function lastCur() {
@@ -59,6 +149,10 @@ export function newTxForm(type, extra) {
       adj: null,
       adj2: null,
       account: 'wallet',
+      // "Someone will pay me back" starts tucked away under More options.
+      more: false,
+      // Long category lists start with recent ones; the rest open under the + chip.
+      catsOpen: false,
     },
     extra || {},
   );
@@ -125,6 +219,10 @@ export function formFromTx(t, mode) {
       .filter((c) => k[c] > 0)
       .map((c) => ({ cur: c, v: toInput(k[c], c) }));
   }
+  // Editing a payback entry keeps that switch open; change alone does not open More.
+  f.more = f.type === 'advance';
+  // null = open automatically when the saved category sits under More categories.
+  f.catsOpen = null;
   return f;
 }
 
@@ -284,6 +382,8 @@ export function txSheet() {
   h +=
     moneyLines('pay', isT ? f.pay.slice(0, 1) : f.pay) + (isX ? '' : '<p class="hint" id="f-preview"></p>');
   if (!isT) {
+    // Main path: price-first "Paid with", or paid + change / a second currency (everyday here).
+    // Paybacks stay under More — useful, but not every expense.
     if (isE && priceFirstOn()) h += paidSection(f);
     else {
       const links = [];
@@ -309,13 +409,18 @@ export function txSheet() {
               ' back</button></div>'
             : '');
     }
-    if (isE || isA)
+    if ((isE || isA) && showPaybackExtra(f)) {
       h +=
         '<button class="chip sm" data-act="fadv" aria-pressed="' +
         isA +
         '">' +
         (isA ? '✓ ' : '') +
         'Someone will pay me back</button>';
+      if (f.type !== 'advance')
+        h +=
+          '<div class="links"><button class="link" data-act="fmore" data-v="0">Fewer options</button></div>';
+    } else if (isE || isA)
+      h += '<div class="links"><button class="link" data-act="fmore" data-v="1">More options</button></div>';
   }
   if (isX) {
     const gc = other(f.pay[0].cur);
@@ -358,29 +463,15 @@ export function txSheet() {
       '<label class="field"><span>Who will pay you back?</span><input id="f-who" list="whoList" autocomplete="off" value="' +
       esc(f.who) +
       '" placeholder="e.g. Scouts"></label>';
-  else
-    h +=
-      '<div class="chips" role="group" aria-label="Category">' +
-      cats
-        .map(
-          (c) =>
-            '<button class="chip" data-act="fcat" data-v="' +
-            esc(c.id) +
-            '" aria-pressed="' +
-            (f.categoryId === c.id) +
-            '">' +
-            (c.icon ? esc(c.icon) + ' ' : '') +
-            esc(c.name) +
-            '</button>',
-        )
-        .join('') +
-      '</div>';
+  else h += categoryPicker(cats, f);
   h +=
     '<div class="grid2"><label class="field"><span>Note</span><input id="f-note" list="notesList" autocomplete="off" value="' +
     esc(f.note) +
     '" placeholder="Optional"></label><label class="field"><span>Date</span><input id="f-date" type="date" value="' +
     esc(f.date) +
-    '"></label></div>';
+    '"><span class="date-hint" id="f-date-hint">' +
+    esc(dateHint(f.date)) +
+    '</span></label></div>';
   if (isA && f.mode === 'edit') h += advanceBlock(f);
   if (f.mode === 'edit' && f.correction && (isE || f.type === 'income'))
     h += '<p class="note">A balance correction for ' + esc(accName(f.account)) + '.</p>';

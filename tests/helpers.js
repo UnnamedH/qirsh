@@ -40,18 +40,41 @@ export const sheetCurrency = (page) =>
 
 export const closeSheet = (page) => page.click('#sheet .sheet-head [data-act=close]');
 
+/** Opens History's filter chip if needed, then picks All / Out / In / Moves. */
+export async function setHistFilter(page, v) {
+  const btn = page.locator(`[data-act=hfilter][data-v=${v}]`);
+  if (!(await btn.isVisible())) await page.click('[data-act=hfilterToggle]');
+  await btn.click();
+}
+
+/** Opens the expense sheet's More options when “Someone will pay me back” is tucked away. */
+export async function openEntryMore(page) {
+  const more = page.locator('#sheet [data-act=fmore][data-v="1"]');
+  if (await more.count()) await more.click();
+}
+
+/** Picks a category on the open entry sheet, expanding the + chip when it is tucked away. */
+export async function pickCat(page, id) {
+  const btn = page.locator('#sheet [data-act=fcat][data-v="' + id + '"]');
+  if (!(await btn.isVisible())) {
+    const more = page.locator('#sheet [data-act=fcats][data-v="1"]');
+    if (await more.count()) await more.click();
+  }
+  await btn.click();
+}
+
 /* Frata Plus codes signed with the test key, which the test server puts in js/config.js. */
 const TEST_KEY = JSON.parse(
   fs.readFileSync(new URL('./fixtures/plus-test-key.json', import.meta.url), 'utf8'),
 );
 
 /** A genuine unlock code for `name`, or one signed with `privateKey` instead. */
-export async function plusCode(name = 'Test buyer', privateKey = TEST_KEY.private) {
+export async function plusCode(name = 'Test buyer', privateKey = TEST_KEY.private, extra = {}) {
   const { subtle } = webcrypto;
   const key = await subtle.importKey('jwk', privateKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, [
     'sign',
   ]);
-  const payload = Buffer.from(JSON.stringify({ n: name, d: '2026-11-25' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ n: name, d: '2026-11-25', ...extra })).toString('base64url');
   const sig = await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(payload));
   return 'FRATA1-' + payload + '.' + Buffer.from(sig).toString('base64url');
 }

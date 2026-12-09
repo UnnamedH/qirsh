@@ -66,6 +66,7 @@ let lastSheet = null;
 
 export function drawSheet() {
   const el = $('#sheet'),
+    scroll = el.scrollTop,
     before = lastSheet === sheetKind && !el.hidden ? noteBefore(el) : null;
   el.innerHTML =
     '<div class="grab"></div>' +
@@ -101,6 +102,9 @@ export function drawSheet() {
   if (sheetKind === 'adjust') updateAdjustPreview();
   if (el.querySelector('#f-pay0') && !form.id && !form.noFocus) focusSoon('#f-pay0', 60);
   form.noFocus = true;
+  // Keep the person's place in a tall sheet (e.g. all categories open); rewriting the HTML
+  // would otherwise jump them back to the top. Restored before the redraw animation measures where things are.
+  el.scrollTop = scroll;
   playAfter(el, before);
   lastSheet = sheetKind;
 }

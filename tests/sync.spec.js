@@ -1,4 +1,4 @@
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
 
 const alerts = (page) => page.locator('#alerts');
 const DAY = 864e5;
@@ -27,7 +27,7 @@ const saveElsewhere = (page, amount) =>
 const addCoffee = async (page, amount) => {
   await page.click('#fab');
   await page.fill('#f-pay0', String(amount));
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
 };
 

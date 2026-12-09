@@ -1,0 +1,8 @@
+# Security headers for frata.cc, applied by Cloudflare to every file (see wrangler.jsonc, and keep
+# `!/_headers` in .assetsignore, or this file is left out of what is published).
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

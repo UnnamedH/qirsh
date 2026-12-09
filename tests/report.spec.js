@@ -203,6 +203,60 @@ test('the CSV lists the month’s entries with plain numbers', async ({ page }) 
   expect(lines[4], 'note with a comma is quoted').toContain('"Fuel, full tank"');
 });
 
+test('the CSV keeps a note from running as a spreadsheet formula, and leaves numbers alone', async ({
+  page,
+}) => {
+  await setUpMonth(page);
+  await page.evaluate(() => {
+    const s = window.__qirsh.state;
+    const e = (id, note) => ({
+      id,
+      type: 'expense',
+      date: '2026-11-10',
+      createdAt: 1,
+      amount: 3,
+      currency: 'USD',
+      categoryId: 'food',
+      account: 'wallet',
+      rate: s.rate,
+      note,
+    });
+    s.tx.push(
+      e('f1', '=1+1'),
+      e('f2', '-1+1'),
+      e('f3', '@SUM(1,2)'),
+      e('f4', '+cmd'),
+      e('f5', '\tTabbed'),
+      e('f6', '-5'),
+      e('f7', 'Plain note'),
+      // A correction is a signed number, and has to stay one.
+      {
+        id: 'f8',
+        type: 'adjust',
+        date: '2026-11-11',
+        createdAt: 2,
+        amount: -25,
+        currency: 'USD',
+        account: 'wallet',
+        rate: s.rate,
+      },
+    );
+  });
+  const { path } = await download(page, 'reportCsv');
+  const text = fs.readFileSync(path, 'utf8');
+  expect(text).toContain(",'=1+1,");
+  expect(text).toContain(",'-1+1,");
+  expect(text).toContain(`,"'@SUM(1,2)",`);
+  expect(text).toContain(",'+cmd,");
+  expect(text).toContain(",'\tTabbed,");
+  expect(text, 'a note that is just a number is not touched').toContain(',-5,');
+  expect(text).not.toContain("'-5");
+  expect(text).toContain(',Plain note,');
+  // The signed amount of the correction is still a bare number in its column.
+  expect(text).toMatch(/Balance correction,[^\r\n]*,-25,USD,/);
+  expect(text).not.toContain("'-25");
+});
+
 test('an empty month still makes a report', async ({ page }) => {
   await setUpMonth(page);
   await page.click('[data-act=month][data-v="1"]');

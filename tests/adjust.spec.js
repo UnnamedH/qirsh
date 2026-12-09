@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, setHistFilter } from './helpers.js';
 
 /** Starts empty on a fixed day, with $100 and 500,000 LL in the wallet and a $200 monthly cap. */
 async function setUp(page) {
@@ -36,8 +36,12 @@ async function correct(page, account) {
 test('“Just fix the balance” sets the balance without counting it as spending', async ({ page }) => {
   await setUp(page);
   await correct(page, 'wallet');
-  await expect(page.locator('#a-USD')).toHaveValue('100');
-  await expect(page.locator('#a-LBP'), 'LL shown in thousands').toHaveValue('500');
+  await expect(page.locator('#a-USD')).toHaveValue('');
+  await expect(page.locator('#a-USD'), 'old balance is the placeholder').toHaveAttribute(
+    'placeholder',
+    '100',
+  );
+  await expect(page.locator('#a-LBP'), 'LL shown in thousands').toHaveAttribute('placeholder', '500');
   await page.click('[data-act=acount][data-v="0"]');
   await page.fill('#a-USD', '88');
   await page.fill('#a-LBP', '650k');
@@ -56,7 +60,7 @@ test('“Just fix the balance” sets the balance without counting it as spendin
   await page.waitForFunction(() => window.__qirsh);
   expect((await money(page)).wallet).toEqual({ USD: 88, LBP: 650000 });
   await page.click('.tabs [data-act=nav][data-v=history]');
-  await page.click('[data-act=hfilter][data-v=transfer]');
+  await setHistFilter(page, 'transfer');
   await expect(page.locator('#histList .row')).toHaveCount(2);
   await expect(page.locator('#histList .row').first()).toContainText('Balance correction');
 
@@ -118,8 +122,11 @@ test('the account can be switched, and an unchanged balance is not saved', async
   await setUp(page);
   await correct(page, 'wallet');
   await page.selectOption('#a-acct', 'savings');
-  await expect(page.locator('#a-USD')).toHaveValue('300');
+  await expect(page.locator('#a-USD')).toHaveAttribute('placeholder', '300');
   await expect(page.locator('#a-preview')).toHaveText('This matches what Frata has. Nothing to correct.');
+  await page.click('[data-act=asave]');
+  await expect(page.locator('#a-err')).toHaveText('This already matches what Frata has.');
+  await page.fill('#a-USD', '300');
   await page.click('[data-act=asave]');
   await expect(page.locator('#a-err')).toHaveText('This already matches what Frata has.');
   await page.fill('#a-USD', 'lots');
@@ -192,4 +199,20 @@ test('the CSV labels corrections', async ({ page }) => {
   const lines = fs.readFileSync(path, 'utf8').slice(1).trim().split('\r\n');
   expect(lines[1]).toMatch(/^2026-11-20,Expense \(correction\),Other,,10,USD,/);
   expect(lines[2]).toMatch(/^2026-11-20,Balance correction,Balance correction,,5,USD,.*,5,Wallet$/);
+});
+
+test('a negative balance shows as a placeholder and can be corrected', async ({ page }) => {
+  await setUp(page);
+  await page.evaluate(() => {
+    window.__qirsh.state.opening.wallet = { USD: -30, LBP: 500000 };
+  });
+  await correct(page, 'wallet');
+  await expect(page.locator('#a-USD')).toHaveValue('');
+  await expect(page.locator('#a-USD')).toHaveAttribute('placeholder', '-30');
+  await expect(page.locator('#a-USD')).toHaveAttribute('inputmode', 'text');
+  await page.click('[data-act=acount][data-v="0"]');
+  await page.fill('#a-USD', '-10');
+  await expect(page.locator('#a-preview')).toContainText('+$20');
+  await page.click('[data-act=asave]');
+  expect((await money(page)).wallet.USD).toBe(-10);
 });

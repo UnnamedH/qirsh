@@ -351,10 +351,15 @@ export const reportName = (month) => 'qirsh-report-' + monthKey(month) + '.xlsx'
 
 /* ---------- CSV ---------- */
 
-const csvCell = (v) => {
-  const s = v == null ? '' : String(v);
+/* A spreadsheet reads a cell starting with = + - @ (or a tab) as a formula, so a note someone typed (or got from a
+   shared backup) could run one. Text like that gets a ' in front, which keeps it plain text. Numbers, even negative
+   ones, are left alone: the file is meant for importing, and a ' would turn them into text. */
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+export function csvCell(v) {
+  let s = v == null ? '' : String(v);
+  if (typeof v !== 'number' && /^[=+\-@\t]/.test(s) && !PLAIN_NUMBER.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-};
+}
 
 /** The month's entries as CSV, one row each, with plain numbers for importing into other tools. */
 export function monthlyCsv(month) {
