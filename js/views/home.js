@@ -230,7 +230,7 @@ function otherAccounts(b) {
   const open = state.settings.accountsOpen ?? list.length <= 2;
   const total = list.reduce((s, a) => s + combinedUSD(b[a.id]), 0);
   let h =
-    '<section class="accs"><button class="accs-head" data-act="toggleAccs" aria-expanded="' +
+    '<section class="accs"><button class="accs-head" data-act="toggleAccs" aria-controls="accsList" aria-expanded="' +
     open +
     '"><span class="label">Other accounts</span><span class="accs-total priv">' +
     fmtDisp(total) +
@@ -239,7 +239,7 @@ function otherAccounts(b) {
     '</button>';
   if (open)
     h +=
-      '<div class="accounts">' +
+      '<div class="accounts" id="accsList">' +
       list
         .map((a) => {
           const x = b[a.id];
@@ -276,6 +276,8 @@ function fold(key, title, summary, extra, body) {
     (shut ? ' shut' : '') +
     '"><div class="sec-head"><h2 class="fold-title"><button class="fold-head" data-act="fold" data-v="' +
     key +
+    '" aria-controls="fold-' +
+    key +
     '" aria-expanded="' +
     !shut +
     '"><span>' +
@@ -286,7 +288,8 @@ function fold(key, title, summary, extra, body) {
     '</button></h2>' +
     (shut ? '' : extra) +
     '</div>' +
-    (shut ? '' : body) +
+    // The body sits in one box, so it can fade in and out as the section opens and closes.
+    (shut ? '' : '<div class="fold-body" id="fold-' + key + '">' + body + '</div>') +
     '</section>'
   );
 }

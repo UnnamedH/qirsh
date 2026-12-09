@@ -37,6 +37,22 @@
     U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* "Skip to content": the first thing a keyboard reaches, hidden until it has focus. */
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip:focus-visible {
+  top: max(8px, env(safe-area-inset-top, 0px));
+}
 /* Base reset and safe-area padding for phones with a notch. */
 :root {
   color-scheme: light;
@@ -459,7 +475,6 @@ main .wrap {
   height: 16px;
   color: var(--muted);
   flex: none;
-  transition: transform 0.15s;
 }
 .fold-head[aria-expanded='true'] > svg {
   transform: rotate(90deg);
@@ -750,16 +765,19 @@ button.row {
 /* A slice or its legend row can be picked: the picked slice grows and the rest fade back. */
 .pie circle[data-act] {
   cursor: pointer;
-  transition:
-    opacity 0.15s,
-    stroke-width 0.15s;
+  /* Each slice grows from the middle of the ring (its own box is centred there). The change is animated by
+     js/ui/motion.js, since the chart is redrawn rather than changed in place. */
+  transform-box: fill-box;
+  transform-origin: center;
+  /* The size comes from --grow, so js/ui/motion.js can ease it while the browser keeps the centring. */
+  transform: scale(var(--grow, 1));
 }
 .pie.has-sel circle {
   opacity: 0.28;
 }
 .pie.has-sel circle.sel {
   opacity: 1;
-  stroke-width: 8;
+  --grow: 1.07;
 }
 /* The middle sits over the ring, so it must let taps through to the slices. */
 .pie-total {
@@ -841,7 +859,6 @@ button.pie-row[aria-pressed='true'] {
   width: 16px;
   height: 16px;
   color: var(--muted);
-  transition: transform 0.15s;
 }
 .accs-head[aria-expanded='true'] svg {
   transform: rotate(90deg);
@@ -909,10 +926,18 @@ button.pie-row[aria-pressed='true'] {
   align-items: center;
   margin: -8px 0 -6px;
 }
-/* "Hide amounts": balances blurred, for showing the app to someone. */
-.priv {
-  transition: filter 0.15s;
+.fold-body,
+.opening {
+  display: flex;
+  flex-direction: column;
 }
+.fold-body {
+  gap: 10px;
+}
+.opening {
+  gap: 12px;
+}
+/* "Hide amounts": balances blurred, for showing the app to someone. */
 .hide-amounts .priv {
   filter: blur(9px);
   user-select: none;
@@ -973,6 +998,7 @@ button.pie-row[aria-pressed='true'] {
 
 /* segmented */
 .seg {
+  position: relative;
   display: inline-flex;
   background: var(--line);
   border-radius: 10px;
@@ -980,6 +1006,8 @@ button.pie-row[aria-pressed='true'] {
   gap: 2px;
 }
 .seg button {
+  position: relative;
+  z-index: 1;
   border: 0;
   background: none;
   padding: 6px 12px;
@@ -988,10 +1016,24 @@ button.pie-row[aria-pressed='true'] {
   font-weight: 500;
   color: var(--muted);
 }
-.seg button[aria-pressed='true'] {
+.seg button[aria-pressed='true'],
+.seg-glide {
   background: var(--surface);
   color: var(--fg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+/* The highlight sliding to a new choice (js/ui/motion.js): laid under the buttons, while the chosen button's own
+   background waits for it to land. */
+.seg-glide {
+  position: absolute;
+  z-index: 0;
+  border-radius: 8px;
+  transform-origin: left center;
+  pointer-events: none;
+}
+.seg button.gliding[aria-pressed='true'] {
+  background: none;
+  box-shadow: none;
 }
 .seg.wide {
   display: flex;
@@ -1291,8 +1333,32 @@ a,
 input,
 select,
 textarea,
-label {
+label,
+[data-act],
+.pie svg {
   touch-action: manipulation;
+}
+/* Every button shows it was pressed: it dims the moment a finger lands, at once, and comes back as it lifts.
+   Small buttons also shrink a touch; whole rows and wide headers only dim, as a row shrinking looks like it's
+   moving away. Only transform and opacity change. */
+button,
+a.btn {
+  transition:
+    transform 0.15s ease-out,
+    opacity 0.15s ease-out;
+}
+button:active:not(:disabled),
+a.btn:active {
+  opacity: 0.6;
+  transition-duration: 0s;
+}
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.chip:active:not(:disabled),
+.fab:active,
+.seg button:active:not(:disabled),
+.tabs button:active {
+  transform: scale(0.95);
 }
 /* Mouse and trackpad users get feedback before they click. Phones skip it, so a tap leaves no stuck hover. */
 @media (hover: hover) and (pointer: fine) {
@@ -1722,24 +1788,8 @@ a.btn {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: up 0.18s ease-out;
   /* Pulling the sheet down mustn't scroll the page behind it or trigger pull-to-refresh. */
   overscroll-behavior: contain;
-}
-@keyframes up {
-  from {
-    transform: translate(-50%, 24px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translate(-50%, 0);
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheet {
-    animation: none;
-  }
 }
 .grab {
   width: 38px;
@@ -1937,13 +1987,8 @@ a.btn {
   border-radius: var(--r);
   background: var(--surface);
   border: 1px solid var(--line);
-  animation: demo-in 0.4s ease-out both;
-}
-.demo-step:nth-child(2) {
-  animation-delay: 0.7s;
 }
 .demo-step:nth-child(3) {
-  animation-delay: 1.4s;
   border-color: var(--accent);
 }
 .demo-value {
@@ -1951,14 +1996,19 @@ a.btn {
   font-size: 24px;
   font-weight: 600;
 }
-@keyframes demo-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
+/* Reduced motion: everything still changes, it just doesn't move or fade. The animations are GSAP's
+   (js/ui/motion.js), which skips them itself; this catches any CSS transition, such as a press easing back. */
 @media (prefers-reduced-motion: reduce) {
-  .demo-step {
-    animation: none;
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* A press still dims, but nothing shrinks. */
+  button:active,
+  a.btn:active {
+    transform: none !important;
   }
 }

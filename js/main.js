@@ -11,6 +11,7 @@ import { plusInfo } from './plus.js';
 import { normalize, persistStorage, state } from './state.js';
 import { templates } from './templates.js';
 import { render } from './ui/render.js';
+import { gsap } from './vendor/gsap.js';
 import './events.js';
 
 // Read by the tests in tests/ to inspect state and totals. Not used by the app itself.
@@ -18,6 +19,7 @@ window.__qirsh = {
   get state() {
     return state;
   },
+  gsap,
   APP_VERSION,
   payVec,
   backVec,

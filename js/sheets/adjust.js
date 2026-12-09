@@ -172,7 +172,7 @@ export function adjustSheet() {
   h +=
     '<div class="grid2"><label class="field"><span>Note</span><input id="a-note" list="notesList" autocomplete="off" value="' +
     esc(f.note) +
-    '" placeholder="Optional"></label><label class="field"><span>Date</span><input id="a-date" type="date" value="' +
+    '" placeholder="Optional…"></label><label class="field"><span>Date</span><input id="a-date" type="date" value="' +
     esc(f.date) +
     '"></label></div>';
   h +=

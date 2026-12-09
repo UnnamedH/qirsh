@@ -7,7 +7,12 @@ README.md has the full feature list, privacy model and file layout; read it firs
 ## Tech stack
 
 - Plain HTML, CSS and native ES modules. **No framework, no bundler, no build step.**
-- All data in `localStorage` (`qirsh.v1`). No server, no network calls, no third-party assets.
+- All data in `localStorage` (`qirsh.v1`). No server, no network calls, nothing loaded from another site.
+- **Animation is GSAP**, served by the app itself: `npm run vendor` copies its browser build to
+  `js/vendor/gsap.min.js`, which `index.html` loads as a deferred classic script (as a module it throws).
+  Import it from `js/vendor/gsap.js`. Every animation lives in `js/ui/motion.js`: transform aliases and
+  `autoAlpha` only, timelines rather than delays, `clearProps` at the end so CSS takes over again, and none
+  under reduced motion (tracked by `gsap.matchMedia()`). CSS keeps only state changes such as `:active`.
 - Dev tooling only: ESLint 9 (flat config), Prettier 3, Playwright, http-server. Node 20+.
 
 ## Commands
@@ -118,6 +123,15 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   `manifest.webmanifest`; `tests/precache.spec.js` checks the copies match.
 - **frata.cc** is deployed by Cloudflare from `main` (`wrangler.jsonc`, no build step). Only the paths
   let back in by `.assetsignore` are published; a new top-level app file or folder must be added there.
+- **Views and sheets are redrawn, so a CSS transition never sees a state change.** `js/ui/motion.js` animates it with
+  GSAP instead (FLIP): `drawView()` and `drawSheet()` call `noteBefore()` / `playAfter()` (a `.seg` highlight slides, a
+  toggle's chevron turns and its panel fades in, pie slices and Trends bars ease), and a tap that closes an open panel
+  fades it out first (`closePanel()`). Content that slides or fades in uses `opacity`, not `autoAlpha`, so it is
+  readable and tappable from its first frame. Tests slow GSAP with `gsap.globalTimeline.timeScale()` and read its
+  tweens through `window.__qirsh.gsap`. A toggle with `aria-expanded` needs `aria-controls` naming its panel's id for that. Tests that read state right
+  after tapping a closing toggle must wait (`expect.poll`), since the change lands when the fade ends.
+- **Small guideline details:** tappable non-buttons (`[data-act]`, the ring) keep `touch-action: manipulation`; the
+  "Skip to content" link and `<main id="main">` stay; placeholders and "Saving…"-style notices end with `…`.
 - **New feature or substantial bug fix?** Add an entry at the top of `CHANGELOG` in `js/changelog.js`
   (next `v`, today's date, short plain bullets). It pops up as "What's new" for everyone after the update,
   so leave out small or hidden fixes, tips and notes that already explain themselves, and layout tweaks.
