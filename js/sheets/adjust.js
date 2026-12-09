@@ -20,12 +20,11 @@ const current = (account) => balances()[account] || { USD: 0, LBP: 0 };
 
 /** A new correction for an account, starting from the balance Frata has for it now. */
 export function adjustForm(account) {
-  const b = current(account);
   return {
     mode: 'new',
     account,
-    USD: balanceText(b.USD, 'USD'),
-    LBP: balanceText(b.LBP, 'LBP'),
+    USD: '',
+    LBP: '',
     count: true,
     expCat: 'other',
     incCat: 'other-in',
@@ -129,10 +128,14 @@ export function adjustSheet() {
         curName(c) +
         ' now</span>' +
         (c === 'LBP'
-          ? thousandsInput(' id="a-LBP"', f[c], 'LL the account holds now')
+          ? thousandsInput(' id="a-LBP"', f[c], 'LL the account holds now', balanceText(b[c], c), b[c] < 0)
           : '<input id="a-' +
             c +
-            '" class="num" inputmode="decimal" autocomplete="off" value="' +
+            '" class="num" inputmode="' +
+            (b[c] < 0 ? 'text' : 'decimal') +
+            '" autocomplete="off" placeholder="' +
+            esc(balanceText(b[c], c)) +
+            '" value="' +
             esc(f[c]) +
             '" aria-label="' +
             curName(c) +
@@ -221,8 +224,7 @@ export function updateAdjustPreview() {
 /** Switches the sheet to another account, starting from that account's balance. */
 export function setAdjustAccount(account) {
   readAdjust();
-  const b = current(account);
-  Object.assign(form, { account, USD: balanceText(b.USD, 'USD'), LBP: balanceText(b.LBP, 'LBP') });
+  Object.assign(form, { account, USD: '', LBP: '' });
 }
 
 export function saveAdjust() {
