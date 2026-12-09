@@ -9,8 +9,10 @@
  *       Does it all at once: makes the key pair (or reuses the one already in the folder), puts the public key
  *       in js/config.js, stamps the service workers and checks a test code against the app's key.
  *
- *   node scripts/unlock-codes.mjs code <path to frata-plus.private.jwk> "Buyer's name"
- *       Prints a code to send to that buyer. It works on any phone, offline, for good.
+ *   node scripts/unlock-codes.mjs code <path to frata-plus.private.jwk> "Buyer's name" [--days N]
+ *       Prints a code to send to that buyer. It works on any phone, offline, for good. With --days N it works
+ *       for N more days instead: the last day is today + N, and after it the app asks for a new code. (A phone's
+ *       clock decides what day it is, so this is a courtesy, not a lock.)
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -24,8 +26,30 @@ const { subtle } = webcrypto;
 const b64url = (bytes) => Buffer.from(bytes).toString('base64url');
 // A leading ~ means the home folder, also in shells that don't expand it (PowerShell, cmd).
 const home = (p) => p && p.replace(/^~(?=$|[\\/])/, os.homedir());
-const [cmd, a0, b] = process.argv.slice(2);
+const args = process.argv.slice(2);
+/* --days N (or --days=N) can come anywhere; it's taken out so the rest are the command and its words. */
+let days = null;
+for (let i = 0; i < args.length; i++) {
+  const m = /^--days(?:=(.*))?$/.exec(args[i]);
+  if (!m) continue;
+  const v = m[1] !== undefined ? m[1] : args[i + 1];
+  days = /^\d+$/.test(String(v)) ? Number(v) : NaN;
+  if (!(days >= 1) || !Number.isSafeInteger(days)) {
+    console.error('--days needs a whole number of days, 1 or more (for example --days 30).');
+    process.exit(1);
+  }
+  args.splice(i, m[1] !== undefined ? 1 : 2);
+  break;
+}
+const [cmd, a0, b] = args;
 const a = home(a0);
+/* A date as local yyyy-mm-dd, the way the app reads it. */
+const localDay = (d) =>
+  d.getFullYear() +
+  '-' +
+  String(d.getMonth() + 1).padStart(2, '0') +
+  '-' +
+  String(d.getDate()).padStart(2, '0');
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = path.join(REPO, 'js', 'config.js');
@@ -95,8 +119,15 @@ if (cmd === 'new-key' && a) {
 } else if (cmd === 'code' && a && b) {
   const priv = JSON.parse(fs.readFileSync(a, 'utf8'));
   const key = await subtle.importKey('jwk', priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const last = days
+    ? new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + days)
+    : null;
   const payload = b64url(
-    JSON.stringify({ n: b.trim().slice(0, 60), d: new Date().toISOString().slice(0, 10) }),
+    JSON.stringify({
+      n: b.trim().slice(0, 60),
+      d: new Date().toISOString().slice(0, 10),
+      ...(last ? { e: localDay(last) } : {}),
+    }),
   );
   const sig = await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(payload));
   const code = CODE_PREFIX + payload + '.' + b64url(sig);
@@ -107,9 +138,13 @@ if (cmd === 'new-key' && a) {
     process.exit(1);
   }
   console.log(code);
+  // To stderr, so only the code itself goes down a pipe.
+  console.error(
+    last ? 'Works through ' + localDay(last) + ' (' + days + ' days).' : 'Works for good (no end day).',
+  );
 } else {
   console.log('Usage:\n  node scripts/unlock-codes.mjs setup [folder outside this repo]');
   console.log('  node scripts/unlock-codes.mjs new-key <folder outside this repo>');
-  console.log('  node scripts/unlock-codes.mjs code <frata-plus.private.jwk> "Buyer\'s name"');
+  console.log('  node scripts/unlock-codes.mjs code <frata-plus.private.jwk> "Buyer\'s name" [--days N]');
   process.exit(cmd ? 1 : 0);
 }

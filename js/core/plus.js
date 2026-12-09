@@ -31,15 +31,32 @@ export function splitCode(code) {
   return { payload, sig };
 }
 
+/** A date as the local yyyy-mm-dd the codes use, never through UTC, so the day matches the person's own. */
+const localYmd = (/** @type {Date} */ d) =>
+  d.getFullYear() +
+  '-' +
+  String(d.getMonth() + 1).padStart(2, '0') +
+  '-' +
+  String(d.getDate()).padStart(2, '0');
+
+/** Whether `s` is a real calendar date written yyyy-mm-dd. */
+const isDay = (/** @type {unknown} */ s) => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const t = new Date(y, m - 1, d);
+  return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d;
+};
+
 /**
- * Checks a code against the public key. Resolves to who it was made for, or null if it isn't genuine.
- * Never throws: a mistyped or tampered code is simply not valid.
+ * Reads a code whose signature checks out, without looking at whether it has expired. A code may carry an `e`
+ * day it works up to and including; with none, it works for good, as the first codes did. A code with a broken
+ * `e` isn't one the maker made, so it isn't read at all. Never throws.
  * @param {string} code
  * @param {JsonWebKey | null} publicKey
  * @param {SubtleCrypto} subtle
- * @returns {Promise<{ name: string, date: string } | null>}
+ * @returns {Promise<{ name: string, date: string, expires?: string } | null>}
  */
-export async function checkCode(code, publicKey, subtle) {
+export async function readCode(code, publicKey, subtle) {
   const parts = splitCode(code);
   if (!parts || !publicKey || !subtle) return null;
   try {
@@ -54,13 +71,36 @@ export async function checkCode(code, publicKey, subtle) {
     );
     if (!ok) return null;
     const p = JSON.parse(new TextDecoder().decode(fromB64url(parts.payload)));
+    if (p.e !== undefined && !isDay(p.e)) return null;
     return {
       name: typeof p.n === 'string' ? p.n.slice(0, 60) : '',
       date: typeof p.d === 'string' ? p.d.slice(0, 10) : '',
+      ...(p.e !== undefined ? { expires: p.e } : {}),
     };
   } catch (e) {
     return null;
   }
+}
+
+/**
+ * Whether a code read by `readCode` has run out by `today`: its last day was before today.
+ * @param {{ expires?: string }} info
+ * @param {Date} today
+ */
+export const lapsed = (info, today) => !!info.expires && info.expires < localYmd(today);
+
+/**
+ * Checks a code against the public key. Resolves to who it was made for, or null if it isn't genuine or has
+ * expired. Never throws: a mistyped or tampered code is simply not valid.
+ * @param {string} code
+ * @param {JsonWebKey | null} publicKey
+ * @param {SubtleCrypto} subtle
+ * @param {Date} [today] the day to judge expiry by (the device's, by default)
+ * @returns {Promise<{ name: string, date: string, expires?: string } | null>}
+ */
+export async function checkCode(code, publicKey, subtle, today = new Date()) {
+  const info = await readCode(code, publicKey, subtle);
+  return info && !lapsed(info, today) ? info : null;
 }
 
 /**
@@ -69,12 +109,25 @@ export async function checkCode(code, publicKey, subtle) {
  * @param {string} code
  * @param {(JsonWebKey | null | undefined)[]} keys
  * @param {SubtleCrypto} subtle
- * @returns {Promise<{ name: string, date: string } | null>}
+ * @param {Date} [today] the day to judge expiry by (the device's, by default)
+ * @returns {Promise<{ name: string, date: string, expires?: string } | null>}
  */
-export async function checkCodeAny(code, keys, subtle) {
+export async function checkCodeAny(code, keys, subtle, today = new Date()) {
+  const info = await readCodeAny(code, keys, subtle);
+  return info && !lapsed(info, today) ? info : null;
+}
+
+/**
+ * The first trusted key's reading of a code, expired or not: for saying "this code ran out on ...".
+ * @param {string} code
+ * @param {(JsonWebKey | null | undefined)[]} keys
+ * @param {SubtleCrypto} subtle
+ * @returns {Promise<{ name: string, date: string, expires?: string } | null>}
+ */
+export async function readCodeAny(code, keys, subtle) {
   for (const k of keys) {
     if (!k) continue;
-    const info = await checkCode(code, k, subtle);
+    const info = await readCode(code, k, subtle);
     if (info) return info;
   }
   return null;

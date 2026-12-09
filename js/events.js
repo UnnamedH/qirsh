@@ -40,7 +40,7 @@ import { actOnDue, addAllDue, dueNow } from './recurring.js';
 import { entryFor } from './core/recurring.js';
 import { hasPlus } from './plus.js';
 import { newRecurringForm, readRecurring, recurringFormFrom, saveRecurring } from './sheets/recurring.js';
-import { tryUnlock } from './plus.js';
+import { expiredOn, tryUnlock } from './plus.js';
 import {
   autoTo,
   defaultAdjCur,
@@ -91,7 +91,7 @@ import {
   view,
 } from './ui/ui-state.js';
 import { isSampleBudget, isSampleTx } from './sample.js';
-import { $, addDays, firstGlyph, parseYmd, uid, ymd } from './util.js';
+import { $, addDays, firstGlyph, fmtDay, parseYmd, uid, ymd } from './util.js';
 import { byWeek, historyList, historyTxs, reportMonth, syncHistAnchor } from './views/history.js';
 
 /* Shows a tab, from the tab bar or at the end of a swipe. A tap slides the tab in from the side it sits on
@@ -1083,9 +1083,13 @@ async function unlockPlus() {
   if (sheetKind !== 'plus') return;
   if (!info) {
     const err = $('#plus-err');
-    err.textContent = field.value.trim()
-      ? 'That code doesn’t work. Check it was copied in full.'
-      : 'Paste the code you were sent.';
+    const ended = field.value.trim() ? await expiredOn(field.value) : null;
+    if (sheetKind !== 'plus') return;
+    err.textContent = ended
+      ? 'That code ran out on ' + fmtDay(ended) + '. Ask for a new one.'
+      : field.value.trim()
+        ? 'That code doesn’t work. Check it was copied in full.'
+        : 'Paste the code you were sent.';
     err.hidden = false;
     return;
   }
