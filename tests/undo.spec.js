@@ -1,4 +1,4 @@
-import { test, expect, openApp, appState } from './helpers.js';
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
 
 const undo = (page) => page.click('#toast [data-act=undo]');
 
@@ -8,7 +8,7 @@ test('Start fresh removes only the examples, keeping entries added on top of the
   await page.click('#fab');
   await page.click('[data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '7');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
   await page.click('[data-act=clearSample]');
   await expect(page.locator('#toast')).toContainText('Your 1 entry was kept');

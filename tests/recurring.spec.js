@@ -1,5 +1,5 @@
 /* Recurring entries (Frata Plus): set up in Settings, due on Home, added or skipped with a tap, never by themselves. */
-import { test, expect, openApp, appState, unlockPlus } from './helpers.js';
+import { test, expect, openApp, appState, unlockPlus, pickCat } from './helpers.js';
 
 const rent = (over = {}) => ({
   id: 'rent',
@@ -329,7 +329,7 @@ test('switching the entry type while editing a due one still moves the schedule 
   await page.click('#dueSec [data-act=dueEdit]');
   await page.click('#sheet [data-act=ftype][data-v=income]');
   await page.click('#sheet [data-act=ftype][data-v=expense]');
-  await page.click('#sheet [data-act=fcat][data-v=bills]');
+  await pickCat(page, 'bills');
   await page.click('#sheet [data-act=fsave]');
   expect((await appState(page)).tx).toHaveLength(1);
   expect((await rec(page))[0].next).toBe('2026-12-01');

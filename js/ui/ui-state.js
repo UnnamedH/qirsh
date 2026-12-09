@@ -6,6 +6,8 @@ export let view = 'home',
 export const hist = {
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   filter: 'all',
+  // Whether the All / Out / In / Moves choices are open under the filter chip.
+  filterOpen: false,
   q: '',
   // Set when an account is tapped on Home: History then shows only that account's entries.
   account: null,

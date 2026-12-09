@@ -1,4 +1,4 @@
-import { test, expect } from './helpers.js';
+import { test, expect, pickCat } from './helpers.js';
 
 /* Each test gets its own copy of the app under /t/<id>/ so the test server's slow and release
    settings (see tests/server.mjs) only apply to it. */
@@ -56,7 +56,7 @@ test('a new release downloads in the background and offers a reload', async ({ p
   await page.click('#fab');
   await page.click('#sheet [data-act=lcur][data-v=USD]');
   await page.fill('#f-pay0', '6');
-  await page.click('[data-act=fcat][data-v=coffee]');
+  await pickCat(page, 'coffee');
   await page.click('[data-act=fsave]');
 
   await control(page, 'release=next1');

@@ -168,14 +168,28 @@ export function renderHistory() {
     $('#v-history').innerHTML = h;
     return;
   }
+  // One chip for the filter keeps the list clear; the All / Out / In / Moves choices open under it.
+  const filters = [
+    ['all', 'All'],
+    ['expense', 'Out'],
+    ['income', 'In'],
+    ['transfer', 'Moves'],
+  ];
+  const filterLabel = (filters.find(([k]) => k === hist.filter) || filters[0])[1];
   h +=
-    '<div class="filters"><div class="seg">' +
-    [
-      ['all', 'All'],
-      ['expense', 'Out'],
-      ['income', 'In'],
-      ['transfer', 'Moves'],
-    ]
+    '<div class="filters"><button class="chip filter-chip" data-act="hfilterToggle" aria-expanded="' +
+    hist.filterOpen +
+    '" aria-controls="hfilters">' +
+    esc(filterLabel) +
+    (hist.filterOpen ? ICON.up : ICON.down) +
+    '</button>' +
+    '<input class="input search" id="hq" type="search" autocomplete="off" placeholder="Search notes…" value="' +
+    esc(hist.q) +
+    '" aria-label="Search notes"></div>' +
+    '<div class="seg filter-seg" id="hfilters" role="group" aria-label="Filter entries"' +
+    (hist.filterOpen ? '' : ' hidden') +
+    '>' +
+    filters
       .map(
         ([k, l]) =>
           '<button data-act="hfilter" data-v="' +
@@ -187,10 +201,7 @@ export function renderHistory() {
           '</button>',
       )
       .join('') +
-    '</div>' +
-    '<input class="input search" id="hq" type="search" autocomplete="off" placeholder="Search notes…" value="' +
-    esc(hist.q) +
-    '" aria-label="Search notes"></div>';
+    '</div>';
   h += '<div id="histList">' + historyList(txs) + '</div>';
   // The monthly report covers every account, so it's offered only on the full History, after the list.
   if (!acc)

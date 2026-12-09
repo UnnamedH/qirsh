@@ -43,6 +43,7 @@ import { newRecurringForm, readRecurring, recurringFormFrom, saveRecurring } fro
 import { expiredOn, tryUnlock } from './plus.js';
 import {
   autoTo,
+  dateHint,
   defaultAdjCur,
   formFromTx,
   newTxForm,
@@ -475,6 +476,15 @@ function onAct(el) {
     case 'fcat':
       readForm();
       form.categoryId = v;
+      // Update the pressed chip in place — a full sheet redraw scrolled to the top and looked
+      // like the category jumped when the list was expanded.
+      document.querySelectorAll('#sheet [data-act=fcat]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.v === v));
+      });
+      break;
+    case 'fcats':
+      readForm();
+      form.catsOpen = v !== '0';
       drawSheet();
       break;
     case 'fsave':
@@ -800,9 +810,19 @@ function onAct(el) {
       hist.span = +v === 12 ? 12 : 6;
       render();
       break;
+    case 'hfilterToggle':
+      hist.filterOpen = !hist.filterOpen;
+      render();
+      break;
     case 'hfilter':
       hist.filter = v;
+      hist.filterOpen = false;
       render();
+      break;
+    case 'fmore':
+      readForm();
+      form.more = v !== '0';
+      drawSheet();
       break;
     case 'setDisplay':
       state.settings.display = v;
@@ -1162,6 +1182,10 @@ document.addEventListener('input', (e) => {
       form.toAmount = t.value;
       form.toTouched = true;
       if (form.type === 'exchange') updatePreview();
+    } else if (t.id === 'f-date') {
+      form.date = t.value;
+      const hint = $('#f-date-hint');
+      if (hint) hint.textContent = dateHint(t.value);
     } else if (t.id === 'f-xrate') {
       form.xrate = t.value;
       form.toTouched = false;
