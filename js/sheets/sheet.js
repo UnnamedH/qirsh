@@ -12,6 +12,7 @@ import { repaySheet } from './payback.js';
 import { supportSheet } from './support.js';
 import { termsSheet } from './terms.js';
 import { fitAllThousands } from '../ui/amount.js';
+import { demoSteps, noteBefore, playAfter, sheetIn, sheetOut } from '../ui/motion.js';
 import { render } from '../ui/render.js';
 import { $ } from '../util.js';
 
@@ -21,26 +22,52 @@ export let form = null,
 export function openSheet(kind) {
   sheetKind = kind;
   $('#toast').hidden = true;
+  const sheet = $('#sheet'),
+    // One sheet replaced by another is already in place; one still sliding away comes back up.
+    opening = sheet.hidden || sheet.inert;
+  sheet.inert = false;
   $('#scrim').hidden = false;
-  $('#sheet').hidden = false;
+  sheet.hidden = false;
   drawSheet();
+  if (opening) sheetIn(sheet);
+  if (kind === 'demo') demoSteps([...sheet.querySelectorAll('.demo-step')]);
 }
 
-export function closeSheet() {
+/**
+ * Closes the sheet: it slides down out of sight, then hides. While it slides it can't be tapped (inert), so a
+ * second tap on Save does nothing. `instant` is for a sheet already out of sight, such as one swiped down.
+ */
+export function closeSheet(instant = false) {
+  lastSheet = null;
   if (sheetKind === 'news') markSeen();
   const wasDemo = sheetKind === 'demo';
   if (wasDemo) markPriceTipDone();
-  $('#scrim').hidden = true;
-  $('#sheet').hidden = true;
+  const sheet = $('#sheet'),
+    hide = () => {
+      if (sheetKind) return; // opened again while it slid away
+      sheet.inert = false;
+      $('#scrim').hidden = true;
+      sheet.hidden = true;
+    };
+  // Cleared first: hide() checks it, and runs at once when the sheet isn't animated.
   sheetKind = null;
   form = null;
+  if (instant || sheet.hidden) hide();
+  else {
+    sheet.inert = true;
+    sheetOut(sheet, hide);
+  }
   // The tip banner on Home goes away once the demo has been seen, however it was closed.
   if (wasDemo) render();
 }
 
+/* The sheet drawn last: only a redraw of the same sheet is animated, not a new one opening. */
+let lastSheet = null;
+
 export function drawSheet() {
-  const el = $('#sheet');
-  const scroll = el.scrollTop;
+  const el = $('#sheet'),
+    scroll = el.scrollTop,
+    before = lastSheet === sheetKind && !el.hidden ? noteBefore(el) : null;
   el.innerHTML =
     '<div class="grab"></div>' +
     (sheetKind === 'tx'
@@ -76,8 +103,10 @@ export function drawSheet() {
   if (el.querySelector('#f-pay0') && !form.id && !form.noFocus) focusSoon('#f-pay0', 60);
   form.noFocus = true;
   // Keep the person's place in a tall sheet (e.g. all categories open); rewriting the HTML
-  // would otherwise jump them back to the top.
+  // would otherwise jump them back to the top. Restored before the redraw animation measures where things are.
   el.scrollTop = scroll;
+  playAfter(el, before);
+  lastSheet = sheetKind;
 }
 
 /**

@@ -7,7 +7,12 @@ README.md has the full feature list, privacy model and file layout; read it firs
 ## Tech stack
 
 - Plain HTML, CSS and native ES modules. **No framework, no bundler, no build step.**
-- All data in `localStorage` (`qirsh.v1`). No server, no network calls, no third-party assets.
+- All data in `localStorage` (`qirsh.v1`). No server, no network calls, nothing loaded from another site.
+- **Animation is GSAP**, served by the app itself: `npm run vendor` copies its browser build to
+  `js/vendor/gsap.min.js`, which `index.html` loads as a deferred classic script (as a module it throws).
+  Import it from `js/vendor/gsap.js`. Every animation lives in `js/ui/motion.js`: transform aliases and
+  `autoAlpha` only, timelines rather than delays, `clearProps` at the end so CSS takes over again, and none
+  under reduced motion (tracked by `gsap.matchMedia()`). CSS keeps only state changes such as `:active`.
 - Dev tooling only: ESLint 9 (flat config), Prettier 3, Playwright, http-server. Node 20+.
 
 ## Commands
@@ -56,7 +61,10 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   `hist.trendSel` and lists that period's entries under the chart (`spendEntries` with no category is all spending);
   `trendList` goes on to the full list.
   The unlock code is in `state.unlock.code`, checked offline against `UNLOCK_KEY` in `js/config.js` by
-  `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY = null` means Plus isn't offered and everything is open. `EXTRA_UNLOCK_KEYS` lists more trusted
+  `js/core/plus.js` (ECDSA P-256). `UNLOCK_KEY` must be the real public key: `unit/config.test.js` fails the build if it's
+  missing, null or has a private part (null would make every paid feature free). A code may carry an `e` end day (the
+  last day it works; `checkCode(code, key, subtle, today)` judges it by local date, a broken `e` is refused, and
+  codes without `e` work for good); `unlock-codes.mjs code … --days N` makes one. `EXTRA_UNLOCK_KEYS` lists more trusted
   public keys (checked by `checkCodeAny`), e.g. the phone's own, for `tools/code-maker.html` (not published; no key
   inside; keep its CSP). Removing a key revokes its codes.
 - Recurring entries (`state.recurring`, `js/core/recurring.js`, `js/recurring.js`) are due, never added by
@@ -118,6 +126,24 @@ Frata's wrappers (`money.js`, `ledger.js`, `accounts.js`, `advances.js`) use it.
   `manifest.webmanifest`; `tests/precache.spec.js` checks the copies match.
 - **frata.cc** is deployed by Cloudflare from `main` (`wrangler.jsonc`, no build step). Only the paths
   let back in by `.assetsignore` are published; a new top-level app file or folder must be added there.
+- **Names are escaped.** Every account, category, note or buyer name that goes into HTML goes through `esc()`
+  (`thousandsInput()` and `toast()` already escape their text, so don't escape twice). `tests/safety.spec.js` checks it.
+- **CSV cells are guarded.** `csvCell` in `js/report/monthly.js` prefixes `'` to text starting with `=`, `+`, `-`, `@` or
+  a tab, so a spreadsheet won't run it as a formula; plain numbers (even negative) are exempt. XLSX stores text as text.
+- **`_headers` stays published.** It sets the security headers (HSTS, `X-Frame-Options: DENY`, `frame-ancestors 'none'`,
+  `nosniff`, `no-referrer`); keep `!/_headers` in `.assetsignore`. `tests/headers.spec.js` fails if either is missing.
+- **`window.__qirsh` is for dev hosts only** (`isDevHost()` in `js/core/dev-host.js`: `localhost`, `127.0.0.1`). Never expose it
+  elsewhere. It is tidiness, not a security boundary.
+- **Plus expiry is optional** and judged with the `today` passed in (never `toISOString()`); old codes with no `e` must keep working.
+- **Views and sheets are redrawn, so a CSS transition never sees a state change.** `js/ui/motion.js` animates it with
+  GSAP instead (FLIP): `drawView()` and `drawSheet()` call `noteBefore()` / `playAfter()` (a `.seg` highlight slides, a
+  toggle's chevron turns and its panel fades in, pie slices and Trends bars ease), and a tap that closes an open panel
+  fades it out first (`closePanel()`). Content that slides or fades in uses `opacity`, not `autoAlpha`, so it is
+  readable and tappable from its first frame. Tests slow GSAP with `gsap.globalTimeline.timeScale()` and read its
+  tweens through `window.__qirsh.gsap`. A toggle with `aria-expanded` needs `aria-controls` naming its panel's id for that. Tests that read state right
+  after tapping a closing toggle must wait (`expect.poll`), since the change lands when the fade ends.
+- **Small guideline details:** tappable non-buttons (`[data-act]`, the ring) keep `touch-action: manipulation`; the
+  "Skip to content" link and `<main id="main">` stay; placeholders and "Saving…"-style notices end with `…`.
 - **New feature or substantial bug fix?** Add an entry at the top of `CHANGELOG` in `js/changelog.js`
   (next `v`, today's date, short plain bullets). It pops up as "What's new" for everyone after the update,
   so leave out small or hidden fixes, tips and notes that already explain themselves, and layout tweaks.

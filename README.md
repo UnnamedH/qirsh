@@ -7,6 +7,7 @@ Frata (فراطة) is Lebanese for small change. The app used to be called Qirsh
 Live at **https://frata.cc/**, and at the old address, https://unnamedh.github.io/qirsh/, until everyone has moved their data across. It can be installed to the home screen on iPhone and Android, and it always opens from the phone, with or without a connection.
 
 Plain HTML, CSS and JavaScript modules: no framework and no build step. The host serves the files as they are.
+Animations use [GSAP](https://gsap.com), copied into `js/vendor/` so it's served by the app itself.
 
 ## Features
 
@@ -141,7 +142,8 @@ the home screen, does the job. Real home-screen widgets (a balance, say) need a 
 
 Plus is unlocked with a code, checked on the phone with no server: each code is signed with a private key
 that only the maker keeps, and the app carries just the public key (`UNLOCK_KEY` in `js/config.js`), which
-can check a code but not make one. While `UNLOCK_KEY` is `null`, Plus isn't offered and its features are open.
+can check a code but not make one. `UNLOCK_KEY` must always be set: `unit/config.test.js` fails the build if it's
+missing, `null` or carries any private part, since `null` would make every paid feature free.
 
 ```bash
 npm run plus:setup
@@ -155,6 +157,16 @@ Then for each buyer:
 node scripts/unlock-codes.mjs code ~/frata-keys/frata-plus.private.jwk "Buyer's name"
 ```
 
+A code works for good unless you add `--days N`, which makes it work through today plus N days (it stops
+working after that, and the app says when it ran out and asks for a new code):
+
+```bash
+node scripts/unlock-codes.mjs code ~/frata-keys/frata-plus.private.jwk "Buyer's name" --days 365
+```
+
+The day is judged by the phone's own clock, so an end day is a courtesy, not a lock. Codes made before this
+have no end day and keep working. The phone code maker below doesn't make codes with an end day yet.
+
 ### Making codes on a phone
 
 `tools/code-maker.html` makes codes in a phone's browser, offline. It holds no key (you paste yours in each
@@ -167,6 +179,15 @@ after that release, and removing it from the list stops every code made with it.
 
 The code is kept with the person's data, so backups and moving phones keep Plus. As the app's code is public,
 this keeps honest people honest: a code can be shared, but not forged.
+
+## Security notes
+
+- **Headers.** `_headers` (published to frata.cc through `!/_headers` in `.assetsignore`) sets HSTS, `X-Frame-Options:
+DENY` and `frame-ancestors 'none'` against clickjacking, `nosniff` and `no-referrer`. `tests/headers.spec.js` fails if
+  the file or its entry in `.assetsignore` goes missing. The old GitHub Pages address can't set headers.
+- **Names are escaped** everywhere they go into HTML (`esc()`), and a CSV cell that starts with `=`, `+`, `-` or `@` is
+  prefixed with `'` so a spreadsheet doesn't run it as a formula; plain numbers are left alone.
+- **`window.__qirsh`** (used by the tests) only exists on `localhost` and `127.0.0.1`, not on the real site.
 
 ## Licence
 

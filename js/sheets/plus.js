@@ -1,8 +1,8 @@
 /* Frata Plus: what it adds, how to get it, and where to type the unlock code. */
 import { CONTACT, PLUS_PRICE, SUPPORT_URL } from '../config.js';
 import { ICON } from '../icons.js';
-import { plusInfo } from '../plus.js';
-import { esc } from '../util.js';
+import { plusExpired, plusInfo } from '../plus.js';
+import { esc, fmtDay } from '../util.js';
 import { form } from './sheet.js';
 
 export const PLUS_FEATURES = [
@@ -21,13 +21,21 @@ const mail = () =>
   encodeURIComponent('Hi, I paid for Frata Plus with Whish. The name on my Whish account is: ');
 
 /* A short line for Settings, and the sheet itself. */
+/* "for Rita", and "until 15 Dec 2026" for a code that ends. */
+const forWhom = (p) =>
+  (p.name ? ' for ' + esc(p.name) : '') + (p.expires ? ', until ' + fmtDay(p.expires) : '');
+
 export const plusStatus = () => {
   const p = plusInfo();
+  const ended = plusExpired();
   return p
-    ? '<p class="note">Unlocked' +
-        (p.name ? ' for ' + esc(p.name) : '') +
-        '. Thank you for supporting Frata!</p>'
-    : '<p class="note">Adds a spending chart, trends, recurring entries and budgets for several categories. ' +
+    ? '<p class="note">Unlocked' + forWhom(p) + '. Thank you for supporting Frata!</p>'
+    : ended
+      ? '<p class="note">Your Frata Plus code ran out on ' +
+        fmtDay(ended) +
+        '. Recurring entries and budgets you already set up keep working; paste a new code to unlock the rest again.</p>' +
+        '<div class="btn-row"><button class="btn primary" data-act="plusOpen">Enter a new code</button></div>'
+      : '<p class="note">Adds a spending chart, trends, recurring entries and budgets for several categories. ' +
         PLUS_PRICE +
         ', paid once, yours to keep.</p>' +
         '<div class="btn-row"><button class="btn primary" data-act="plusOpen">Get Frata Plus</button></div>';
@@ -41,12 +49,15 @@ export function plusSheet() {
     '</button></div>';
   h += '<ul class="plus-list">' + PLUS_FEATURES.map((f) => '<li>' + esc(f) + '</li>').join('') + '</ul>';
   if (p) {
-    h +=
-      '<p class="note plus-ok">Unlocked' +
-      (p.name ? ' for ' + esc(p.name) : '') +
-      '. Thank you for supporting Frata!</p>';
+    h += '<p class="note plus-ok">Unlocked' + forWhom(p) + '. Thank you for supporting Frata!</p>';
     return h;
   }
+  const ended = plusExpired();
+  if (ended)
+    h +=
+      '<p class="note">Your code ran out on ' +
+      fmtDay(ended) +
+      '. Paste a new one below to unlock Plus again.</p>';
   h +=
     '<p class="note">Frata Plus is ' +
     PLUS_PRICE +

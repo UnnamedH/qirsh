@@ -210,3 +210,25 @@ test('History search uses the same filter as the list it starts from', async ({ 
   await page.fill('#hq', 'lun');
   await expect.poll(rows, 'typing keeps the In filter').toEqual(['Lunch money']);
 });
+
+test('an account name is shown as text in the starting balances, and read out once, not twice', async ({
+  page,
+}) => {
+  await openApp(page);
+  const name = 'A&B <img src=x>';
+  await page.evaluate((n) => {
+    const s = window.__qirsh.state;
+    s.accounts.push({ id: 'evil', name: n });
+    s.opening.evil = { USD: 0, LBP: 0 };
+  }, name);
+  await page.click('.tabs [data-act=nav][data-v=settings]');
+  await page.click('[data-act=setPage][data-v=accounts]');
+  await page.click('[data-act=toggleOpening]');
+  // Nothing from the name became an element.
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+  const field = page.locator('label.field', { hasText: 'A&B' });
+  await expect(field.first().locator('span').first()).toHaveText(name + ' USD');
+  await expect(field.nth(1).locator('span').first()).toHaveText(name + ' LL');
+  // The label read out for the LL box is escaped once (by thousandsInput), not twice.
+  await expect(field.nth(1).locator('input')).toHaveAccessibleName(name + ' LL, in thousands of LL');
+});

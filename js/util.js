@@ -93,3 +93,9 @@ export function downloadBlob(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
+
+/** A yyyy-mm-dd day as "15 Dec 2026". */
+export const fmtDay = (/** @type {string} */ s) => {
+  const d = parseYmd(s);
+  return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear();
+};

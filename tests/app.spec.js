@@ -46,8 +46,9 @@ test('Back up offers share, save and copy, and Restore offers a file or pasted t
   expect(await shown(['exportShare', 'exportSave', 'exportCopy', 'importPick', 'importPaste'])).toEqual([
     0, 0, 0, 1, 1,
   ]);
+  // Closing lets the row fade out first, so wait for it to go.
   await page.click('[data-act=backupMode][data-v=in]');
-  expect(await shown(['importPick', 'importPaste'])).toEqual([0, 0]);
+  await expect.poll(() => shown(['importPick', 'importPaste'])).toEqual([0, 0]);
 });
 
 test('categories show their move and delete buttons only while editing', async ({ page }) => {
