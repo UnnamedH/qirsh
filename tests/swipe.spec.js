@@ -143,3 +143,76 @@ test('a sheet scrolled down scrolls back up first instead of closing', async ({ 
   await expect(sheet).toBeVisible();
   expect(await sheet.evaluate((el) => el.scrollTop)).toBeLessThan(200);
 });
+
+test('with reduced motion nothing slides or fades, on any element', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.click('#fab');
+  await expect(page.locator('#sheet')).toBeVisible();
+  const moving = await page.evaluate(() =>
+    [...document.querySelectorAll('*')]
+      .filter((el) => {
+        const s = getComputedStyle(el);
+        return s.animationName !== 'none' || s.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
+      })
+      .map((el) => el.tagName + '.' + el.className),
+  );
+  expect(moving).toEqual([]);
+});
+
+/** Taps `tap`, then says where the slides on the elements matching each of `sels` start from (+28 comes
+    from the right), all in one go: a slide is over in a fifth of a second. */
+const tapSlides = (page, tap, ...sels) =>
+  page.evaluate(
+    ([tap, sels]) => {
+      document.querySelector(tap).click();
+      return sels.map((sel) =>
+        [...document.querySelectorAll(sel)].flatMap(
+          (el) =>
+            window.__qirsh.gsap
+              .getTweensOf(el)
+              .map((t) => t.vars.startAt && t.vars.startAt.x)
+              .filter((x) => x !== undefined), // a press's fade doesn't move anything
+        ),
+      );
+    },
+    [tap, sels],
+  );
+
+const tab = (v) => '.tabs [data-act=nav][data-v=' + v + ']';
+const prev = '#v-history [data-act=month][data-v="-1"]',
+  next = '#v-history [data-act=month][data-v="1"]';
+
+test('tapping a tab slides it in from the side it sits on in the tab bar', async ({ page }) => {
+  await openApp(page);
+  expect(await tapSlides(page, tab('budgets'), '#v-budgets')).toEqual([[28]]);
+  expect(await tapSlides(page, tab('history'), '#v-history')).toEqual([[-28]]);
+  // The tab already open doesn't move.
+  await settled(page);
+  expect(await tapSlides(page, tab('history'), '#v-history')).toEqual([[]]);
+});
+
+test('stepping through months and weeks slides the date and the list, not the controls', async ({ page }) => {
+  await openApp(page);
+  await page.click(tab('history'));
+  await settled(page);
+  expect(
+    await tapSlides(
+      page,
+      prev,
+      '.month-switch strong',
+      '#histList',
+      '.stats',
+      '#v-history .filters, #v-history .seg.wide, #v-history .month-switch',
+    ),
+  ).toEqual([[-28], [-28], [-28], []]);
+  await page.click('#v-history [data-act=hperiod][data-v=week]');
+  expect(await tapSlides(page, next, '#histList')).toEqual([[28]]);
+});
+
+test('with reduced motion, tabs and months change without sliding', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  expect(await tapSlides(page, tab('history'), '#v-history')).toEqual([[]]);
+  expect(await tapSlides(page, prev, '#v-history, #v-history *')).toEqual([[]]);
+});

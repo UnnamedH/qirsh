@@ -6,3 +6,6 @@ icons/
 
 # Vendored third-party skill, kept byte for byte so its checksum still matches
 .claude/skills/web-design-guidelines/
+
+# GSAP's own minified build, copied as is by `npm run vendor`
+js/vendor/gsap.min.js

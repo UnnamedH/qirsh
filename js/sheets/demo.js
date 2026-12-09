@@ -32,7 +32,7 @@ export function priceTipBanner() {
   );
 }
 
-/* Three steps of a real example, appearing one after another (see .demo in styles.css). */
+/* Three steps of a real example, appearing one after another (demoSteps() in ui/motion.js). */
 export function demoSheet() {
   const step = (label, value, extra = '') =>
     '<div class="demo-step"><span class="sub-label">' +

@@ -72,7 +72,8 @@ import { DEFAULT_ACCENT, applyTheme, hexRgb } from './theme.js';
 import { amountText, txTitle } from './ui/format.js';
 import { fitThousands } from './ui/amount.js';
 import { commit, render } from './ui/render.js';
-import { swipeEnd, swipeMove, swipeStart } from './ui/swipe.js';
+import { closePanel, echoPress, slideIn } from './ui/motion.js';
+import { TABS, swipeEnd, swipeMove, swipeStart } from './ui/swipe.js';
 import { setUndoFn, toast, undoFn } from './ui/toast.js';
 import {
   armed,
@@ -93,8 +94,10 @@ import { isSampleBudget, isSampleTx } from './sample.js';
 import { $, addDays, firstGlyph, fmtDay, parseYmd, uid, ymd } from './util.js';
 import { byWeek, historyList, historyTxs, reportMonth, syncHistAnchor } from './views/history.js';
 
-/* Shows a tab, from the tab bar or at the end of a swipe. */
-function goTab(v) {
+/* Shows a tab, from the tab bar or at the end of a swipe. A tap slides the tab in from the side it sits on
+   in the tab bar; a swipe has already moved it, so `slide` is false then. */
+function goTab(v, slide = false) {
+  const dir = Math.sign(TABS.indexOf(v) - TABS.indexOf(view));
   hist.account = null;
   // A tab always opens at its start: Settings itself, not the Accounts or Categories page left open.
   setUi.page = null;
@@ -102,14 +105,40 @@ function goTab(v) {
   closeSheet();
   render();
   window.scrollTo(0, 0);
+  if (slide && dir) slideIn([$('#v-' + v)], dir);
+}
+
+/* After History steps to another month or week: the date and what's under it slide in from the side of the
+   arrow tapped. The controls that stay the same (Month/Week, List/Trends, the filters) stay still. */
+function slidePeriod(dir) {
+  const page = $('#v-history');
+  const moving = [...page.children].filter(
+    (el) => !el.matches('.acct-head, .month-switch, .seg.wide, .filters, .btn-row'),
+  );
+  slideIn([page.querySelector('.month-switch strong'), ...moving], dir);
 }
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
+  // A tap that closes an open panel lets it fade out first (js/ui/motion.js), then does what it does. A second tap
+  // while it fades does nothing, so a quick double tap can't open it straight back.
+  const closing = closePanel(el);
+  if (closing) {
+    if (el.dataset.closing) return;
+    el.dataset.closing = '1';
+    closing.then(() => onAct(el));
+    return;
+  }
+  onAct(el);
+});
+
+/* What each tap does, by the element's data-act. */
+function onAct(el) {
   const act = el.dataset.act,
     v = el.dataset.v,
     id = el.dataset.id;
+  echoPress(el);
   if (
     act !== 'delCat' &&
     act !== 'wipe' &&
@@ -125,7 +154,7 @@ document.addEventListener('click', (e) => {
     setArmed(null);
   switch (act) {
     case 'nav':
-      goTab(v);
+      goTab(v, true);
       break;
     case 'new':
       // On an account's page, a new entry starts in that account.
@@ -720,6 +749,7 @@ document.addEventListener('click', (e) => {
       if (byWeek()) hist.week = addDays(hist.week, 7 * +v);
       else hist.month = new Date(hist.month.getFullYear(), hist.month.getMonth() + +v, 1);
       render();
+      slidePeriod(+v);
       break;
     case 'hmode':
       hist.mode = v;
@@ -1042,7 +1072,7 @@ document.addEventListener('click', (e) => {
       }
       break;
   }
-});
+}
 
 /* Checks the typed Frata Plus code on the phone and, if it's genuine, keeps it with the data. */
 async function unlockPlus() {

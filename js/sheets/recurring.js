@@ -95,7 +95,7 @@ export function recurringSheet() {
     (f.type === 'income' ? 'Into' : 'From') +
     '</span><select id="r-acct">' +
     accountOptions(f.account) +
-    '</select></label><label class="field"><span>Note</span><input id="r-note" maxlength="100" autocomplete="off" placeholder="Optional" value="' +
+    '</select></label><label class="field"><span>Note</span><input id="r-note" maxlength="100" autocomplete="off" placeholder="Optional…" value="' +
     esc(f.note) +
     '"></label></div>';
   h +=
