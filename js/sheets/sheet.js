@@ -68,6 +68,7 @@ export function drawSheet() {
   const el = $('#sheet'),
     scroll = el.scrollTop,
     before = lastSheet === sheetKind && !el.hidden ? noteBefore(el) : null;
+  const typing = before ? typingIn(el) : null;
   el.innerHTML =
     '<div class="grab"></div>' +
     (sheetKind === 'tx'
@@ -98,6 +99,7 @@ export function drawSheet() {
     el.setAttribute('aria-labelledby', 'sheetTitle');
   } else el.removeAttribute('aria-labelledby');
   fitAllThousands(el);
+  if (typing) resumeTyping(el, typing);
   if (sheetKind === 'tx') updatePreview();
   if (sheetKind === 'adjust') updateAdjustPreview();
   if (el.querySelector('#f-pay0') && !form.id && !form.noFocus) focusSoon('#f-pay0', 60);
@@ -109,6 +111,33 @@ export function drawSheet() {
   lastSheet = sheetKind;
 }
 
+/** The text field being typed in, if any, so a redraw can put the cursor back (and the keyboard stays up). */
+function typingIn(el) {
+  const a = document.activeElement;
+  if (!a || !a.id || !el.contains(a) || !a.matches('input:not([type=date]):not([type=checkbox])'))
+    return null;
+  let start = null,
+    end = null;
+  try {
+    start = a.selectionStart;
+    end = a.selectionEnd;
+  } catch (e) {}
+  return { id: a.id, start, end };
+}
+
+/* The field the redraw put the cursor back in: focusSoon() may move off it, since the person didn't choose it. */
+let resumed = null;
+
+function resumeTyping(el, t) {
+  const n = el.querySelector('#' + CSS.escape(t.id));
+  if (!n) return;
+  resumed = n;
+  try {
+    n.focus({ preventScroll: true });
+    if (t.start != null) n.setSelectionRange(t.start, t.end);
+  } catch (e) {}
+}
+
 /**
  * Puts the cursor in a field once the sheet has settled. If the person has already tapped into a
  * field by then (quick typists, slow phones), it stays where they put it: moving it would send what
@@ -117,7 +146,7 @@ export function drawSheet() {
 export function focusSoon(selector, ms = 40) {
   setTimeout(() => {
     const active = document.activeElement;
-    if (active && active.matches && active.matches('input, textarea, select')) return;
+    if (active && active !== resumed && active.matches && active.matches('input, textarea, select')) return;
     const n = $(selector);
     try {
       if (n) n.focus();

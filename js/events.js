@@ -1350,6 +1350,13 @@ window.addEventListener('hashchange', checkMove);
 
 /* Swipes: drag a sheet down to close it, swipe sideways between tabs (js/ui/swipe.js). The move
    listener isn't passive, so a swipe can stop the page scrolling while it runs. */
+// Tapping a button in a sheet (USD / LL, a chip…) must not take focus from the amount being typed, or the
+// phone's keyboard drops. The sheet redraw puts the cursor back on the new field (see drawSheet).
+document.addEventListener('mousedown', (e) => {
+  const a = document.activeElement;
+  if (a && a.matches && a.matches('#sheet input') && e.target.closest && e.target.closest('#sheet button'))
+    e.preventDefault();
+});
 document.addEventListener('touchstart', swipeStart, { passive: true });
 document.addEventListener('touchmove', swipeMove, { passive: false });
 document.addEventListener('touchend', () => swipeEnd(goTab));
