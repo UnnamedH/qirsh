@@ -212,8 +212,10 @@ export function formFromTx(t, mode) {
     correction: !!t.correction,
     account: t.account || 'wallet',
   };
-  if (t.type === 'expense' && priceFirstOn()) Object.assign(f, priceFirst(t));
-  else if (t.type === 'expense') {
+  // Money paid for someone else can have change back too, so it opens the same way as an expense.
+  const change = t.type === 'expense' || t.type === 'advance';
+  if (change && priceFirstOn()) Object.assign(f, priceFirst(t));
+  else if (change) {
     const k = backVec(t);
     f.back = [other(t.currency), t.currency]
       .filter((c) => k[c] > 0)
@@ -378,13 +380,13 @@ export function txSheet() {
       accountOptions(f.to) +
       '</select></label></div>';
   if (isX) h += '<span class="sub-label" style="margin-bottom:-12px">You give</span>';
-  if (isE && f.paid) h += '<span class="sub-label" style="margin-bottom:-12px">Price</span>';
+  if ((isE || isA) && f.paid) h += '<span class="sub-label" style="margin-bottom:-12px">Price</span>';
   h +=
     moneyLines('pay', isT ? f.pay.slice(0, 1) : f.pay) + (isX ? '' : '<p class="hint" id="f-preview"></p>');
   if (!isT) {
     // Main path: price-first "Paid with", or paid + change / a second currency (everyday here).
-    // Paybacks stay under More — useful, but not every expense.
-    if (isE && priceFirstOn()) h += paidSection(f);
+    // Paybacks stay under More — useful, but not every expense. Paying for someone else keeps the change.
+    if ((isE || isA) && priceFirstOn()) h += paidSection(f);
     else {
       const links = [];
       if (f.pay.length === 1)
@@ -395,10 +397,10 @@ export function txSheet() {
             curLabel(other(f.pay[0].cur)) +
             '</button>',
         );
-      if (isE && !f.back.length)
+      if ((isE || isA) && !f.back.length)
         links.push('<button class="link" data-act="ladd" data-k="back">+ Got change back</button>');
       if (links.length) h += '<div class="links">' + links.join('') + '</div>';
-      if (isE && f.back.length)
+      if ((isE || isA) && f.back.length)
         h +=
           '<div class="sub-lines"><span class="sub-label">Change back</span>' +
           moneyLines('back', f.back) +
@@ -748,8 +750,9 @@ export function updatePreview() {
     t.value = form.toAmount;
     if (t.closest('.thousands')) fitThousands(t);
   }
-  if (form.type === 'expense' && form.paid) refreshSettle();
-  else if (form.type === 'expense' && form.back.length && P > 0) {
+  const change = form.type === 'expense' || form.type === 'advance';
+  if (change && form.paid) refreshSettle();
+  else if (change && form.back.length && P > 0) {
     const K = vUSD(linesVec(form.back));
     if (K > 0)
       el.textContent =
@@ -795,7 +798,7 @@ export function saveTx() {
     isE = f.type === 'expense',
     isA = f.type === 'advance';
   const payLs = isT ? f.pay.slice(0, 1) : f.pay,
-    backLs = isE ? f.back : [];
+    backLs = isE || isA ? f.back : [];
   const bad = (ls) => ls.some((l) => String(l.v).trim() !== '' && !(parseInput(l.v, l.cur) > 0));
   if (bad(payLs) || bad(backLs)) return fail('Amounts must be numbers above zero.');
   const pv = linesVec(payLs);
@@ -821,20 +824,23 @@ export function saveTx() {
     } else if (f.from === f.to)
       return fail('Pick two different accounts. To change $ into LL in one account, use Exchange.');
     Object.assign(t, { from: f.from, to: f.to, toAmount: ta, toCurrency: f.toCurrency });
-  } else if (isA) {
-    const who = (f.who || '').trim();
-    if (!who) return fail('Who will pay you back?');
-    Object.assign(t, { who, account: f.account || MAIN, rate: state.rate });
   } else {
-    if (!f.categoryId) return fail('Pick a category.');
-    Object.assign(t, { categoryId: f.categoryId, account: f.account || MAIN });
-    if (isE && f.paid) {
+    if (isA) {
+      const who = (f.who || '').trim();
+      if (!who) return fail('Who will pay you back?');
+      Object.assign(t, { who, account: f.account || MAIN });
+    } else {
+      if (!f.categoryId) return fail('Pick a category.');
+      Object.assign(t, { categoryId: f.categoryId, account: f.account || MAIN });
+    }
+    // An expense, or money paid for someone else, can have change back: what it cost is paid minus change.
+    if ((isE || isA) && f.paid) {
       const p = pricePayment(f);
       if (typeof p === 'string') return fail(p);
       delete t.amount2;
       Object.assign(t, p);
       if (t.back && !t.back.USD && !t.back.LBP) delete t.back;
-    } else if (isE && backLs.length) {
+    } else if ((isE || isA) && backLs.length) {
       const kv = linesVec(backLs);
       if (!(vUSD(kv) > 0)) return fail('Enter the change you got back, or remove it.');
       if (vUSD(kv) > vUSD(pv) + 1e-9) return fail('The change is more than you paid.');
@@ -854,7 +860,7 @@ export function saveTx() {
       if (old.type === 'advance' && !isA && paybacksOf(old.id).length)
         return fail('This has paybacks recorded. Delete them first, or keep "Someone will pay me back" on.');
       if (old.type === 'advance' && isA)
-        ['closed', 'closedOn', 'keptCat', 'rate'].forEach((k) => {
+        ['closed', 'closedOn', 'keptCat'].forEach((k) => {
           if (old[k] != null) t[k] = old[k];
         });
       // A counted balance correction stays one, in its own account, while it stays expense or income.
@@ -862,9 +868,9 @@ export function saveTx() {
         Object.assign(t, { correction: true, account: old.account || 'wallet' });
       // An edited entry keeps the rate of the day it was saved, so its value stays. Price first is the
       // exception: there the rate is worked out from the amounts just typed.
-      if (!isT && !(isE && f.paid) && +old.rate > 0) {
+      if (!isT && !((isE || isA) && f.paid) && +old.rate > 0) {
         t.rate = old.rate;
-        if (isE && old.priceCur && isMixed(t)) t.priceCur = old.priceCur;
+        if ((isE || isA) && old.priceCur && isMixed(t)) t.priceCur = old.priceCur;
       }
       t.createdAt = old.createdAt || t.createdAt;
       state.tx[i] = t;

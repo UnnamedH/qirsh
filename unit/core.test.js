@@ -208,6 +208,59 @@ test('advances: paybacks reduce what is owed and a part payback in LL uses its s
   assert.equal(adv.advanceOf(s, r), a);
 });
 
+test('advances: change back is taken off what is owed and off the balance, in USD and LL', () => {
+  // Paid $20 for someone, got 450,000 LL change: they owe $15.
+  const a = {
+    id: 'a1',
+    type: 'advance',
+    date: '2026-03-01',
+    currency: 'USD',
+    amount: 20,
+    back: { USD: 0, LBP: 450000 },
+    rate: 90000,
+  };
+  const s = mk({ tx: [a] });
+  assert.equal(adv.owed(s, a).cost, 15);
+  assert.equal(adv.owed(s, a).left, 15);
+  assert.equal(money.entryValueIn(a, 'USD', 90000), 15);
+  assert.deepEqual(led.balances(s).wallet, { USD: -20, LBP: 450000 });
+  // Paid 2,000,000 LL, got 200,000 LL back: 1,800,000 LL owed, and the rest kept once closed.
+  const b = {
+    id: 'a2',
+    type: 'advance',
+    date: '2026-03-01',
+    currency: 'LBP',
+    amount: 2000000,
+    back: { USD: 0, LBP: 200000 },
+    rate: 90000,
+    closed: true,
+    closedOn: '2026-03-10',
+    keptCat: 'food',
+  };
+  const s2 = mk({ tx: [b] });
+  assert.equal(adv.leftIn(s2, b, 'LBP'), 1800000);
+  assert.equal(adv.fmtAdv(s2, b, adv.owed(s2, b).left), '1,800,000 LL');
+  assert.equal(led.sumIn(s2, month, 'expense', 'food', 'LBP'), 1800000);
+});
+
+test('advances typed price first are owed in the price currency', () => {
+  // A 1,350,000 LL price paid with $20, 450,000 LL back at the shop's rate of 90,000.
+  const a = {
+    id: 'a1',
+    type: 'advance',
+    date: '2026-03-01',
+    currency: 'USD',
+    amount: 20,
+    back: { USD: 0, LBP: 450000 },
+    priceCur: 'LBP',
+    rate: 90000,
+  };
+  const s = mk({ tx: [a] });
+  assert.equal(adv.owedCurrency(a), 'LBP');
+  assert.equal(adv.leftIn(s, a, 'LBP'), 1350000);
+  assert.equal(adv.fmtAdv(s, a, adv.owed(s, a).left), '1,350,000 LL');
+});
+
 test('accounts: add, rename, remove keeps history and moves money to the main account', () => {
   const s = mk({ tx: [exp({ amount: 1 })] });
   const id = acc.addAccount(s, '  Bank  ');

@@ -78,9 +78,16 @@ export function backVec(t) {
 }
 
 /**
- * What an entry is worth in `cur`: what it cost for an expense (paid minus change back) or what came in
- * for income. An entry paid in both currencies is converted at the rate stored on it, which for a
- * price-first expense is the rate the shop used, so it keeps its exact price after the app's rate changes.
+ * Whether an entry can have change back: an expense, or money paid for someone else (an advance).
+ * @param {Pick<import("./types.js").Tx, "type">} t
+ */
+export const hasChange = (t) => t.type === 'expense' || t.type === 'advance';
+
+/**
+ * What an entry is worth in `cur`: what it cost for an expense or money paid for someone else (paid minus
+ * change back), or what came in for income. An entry paid in both currencies is converted at the rate
+ * stored on it, which for a price-first entry is the rate the shop used, so it keeps its exact price after
+ * the app's rate changes.
  * `rate0` is the app's rate, used only for an entry that has none of its own.
  * @param {import("./types.js").Tx} t
  * @param {string} cur
@@ -88,7 +95,7 @@ export function backVec(t) {
  */
 export function entryValueIn(t, cur, rate0) {
   const v = payVec(t),
-    k = t.type === 'expense' ? backVec(t) : { USD: 0, LBP: 0 },
+    k = hasChange(t) ? backVec(t) : { USD: 0, LBP: 0 },
     net = { USD: v.USD - k.USD, LBP: v.LBP - k.LBP },
     rate = Number(t.rate) > 0 ? Number(t.rate) : rate0;
   return cur === 'USD' ? net.USD + net.LBP / rate : net.LBP + net.USD * rate;

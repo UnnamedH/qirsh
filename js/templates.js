@@ -58,6 +58,7 @@ export function cloneForToday(t) {
   delete c.keptCat;
   // Added again today, it counts at today's rate. An entry in both currencies keeps the rate that
   // made its amounts add up, such as the shop's rate for a price-first expense.
-  if (c.type !== 'transfer' && !(c.type !== 'advance' && isMixed(c))) c.rate = state.rate;
+  // An advance typed price first keeps its rate too, since it was worked out from its amounts.
+  if (c.type !== 'transfer' && !((c.type !== 'advance' || c.priceCur) && isMixed(c))) c.rate = state.rate;
   return c;
 }

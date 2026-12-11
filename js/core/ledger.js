@@ -1,6 +1,6 @@
 /* Account balances, spending totals and budget progress. Pure: the state is passed in. */
 import { leftIn } from './advances.js';
-import { backVec, entryValueIn, payVec } from './money.js';
+import { backVec, entryValueIn, hasChange, payVec } from './money.js';
 import { addDays, parseYmd, startOfDay } from '../util.js';
 
 /**
@@ -22,7 +22,7 @@ export function balances(state) {
         sg = t.type === 'expense' || t.type === 'advance' ? -1 : 1;
       a.USD += sg * p.USD;
       a.LBP += sg * p.LBP;
-      if (t.type === 'expense') {
+      if (hasChange(t)) {
         const k = backVec(t);
         a.USD += k.USD;
         a.LBP += k.LBP;

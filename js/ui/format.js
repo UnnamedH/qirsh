@@ -82,7 +82,9 @@ export function txGlyph(t) {
 
 /** The amount to name in a message: the price for a price-first expense, otherwise what was paid. */
 export const amountText = (t) =>
-  t.type === 'expense' && t.priceCur ? fmt(entryValueIn(t, t.priceCur), t.priceCur) : payParts(t).join(' + ');
+  (t.type === 'expense' || t.type === 'advance') && t.priceCur
+    ? fmt(entryValueIn(t, t.priceCur), t.priceCur)
+    : payParts(t).join(' + ');
 
 export function txAmt(t) {
   if (t.type === 'adjust')
@@ -97,7 +99,7 @@ export function txAmt(t) {
     );
   }
   const p = payParts(t),
-    k = t.type === 'expense' ? backParts(t) : [];
+    k = t.type === 'expense' || t.type === 'advance' ? backParts(t) : [];
   if (t.type === 'income')
     return (
       '<span class="amt in' +
@@ -106,7 +108,8 @@ export function txAmt(t) {
       p.map((x) => '<span>+' + x + '</span>').join('') +
       '</span>'
     );
-  if (t.type === 'advance' || t.type === 'repay')
+  // Money paid for someone else with change back shows what it cost, like an expense, below.
+  if ((t.type === 'advance' && !k.length && !t.priceCur) || t.type === 'repay')
     return (
       '<span class="amt tr' +
       (p.length > 1 ? ' has-chg' : '') +
@@ -114,7 +117,8 @@ export function txAmt(t) {
       p.map((x) => '<span>' + (t.type === 'repay' ? '+' : '') + x + '</span>').join('') +
       '</span>'
     );
-  if (p.length === 1 && !k.length) return '<span class="amt">' + p[0] + '</span>';
+  const cls = t.type === 'advance' ? 'amt tr' : 'amt';
+  if (p.length === 1 && !k.length) return '<span class="' + cls + '">' + p[0] + '</span>';
   // Every expense shows what it cost, with how it was paid underneath, however it was typed in. The
   // price is in the price currency if it was entered price first, otherwise in the first one paid in.
   // A long line wraps between amounts, never inside one, so the row's title keeps its room.
@@ -125,7 +129,9 @@ export function txAmt(t) {
     ? ' ' + k.map((x, i) => nw((i ? '' : '· ') + x + (i === k.length - 1 ? ' back' : ''))).join(' + ')
     : '';
   return (
-    '<span class="amt has-chg"><span>' +
+    '<span class="' +
+    cls +
+    ' has-chg"><span>' +
     fmt(entryValueIn(t, cur), cur) +
     '</span><span class="chg">' +
     nw('paid ' + p[0]) +
