@@ -116,3 +116,86 @@ test('paying for others stays out of budgets; paybacks are not income', async ({
   await page.click('#toast [data-act=undo]');
   expect(await page.evaluate(() => window.__qirsh.state.tx.length)).toBe(3);
 });
+
+/** A fresh start with $100 and no LL in the wallet, at the default rate of 89,500. */
+async function freshWallet(page, style) {
+  await openApp(page);
+  await page.click('[data-act=clearSample]');
+  await page.evaluate((style) => {
+    window.__qirsh.state.opening.wallet = { USD: 100, LBP: 0 };
+    window.__qirsh.state.settings.entryStyle = style;
+  }, style);
+}
+
+const lastTx = (page) => page.evaluate(() => window.__qirsh.state.tx.at(-1));
+const wallet = (page) => page.evaluate(() => window.__qirsh.balances().wallet);
+
+test('paid + change: the change stays when switching to someone will pay me back', async ({ page }) => {
+  await freshWallet(page, 'paid');
+  await page.click('#fab');
+  await page.click('#sheet [data-act=lcur][data-v=USD]');
+  await page.fill('#f-pay0', '20');
+  await page.click('[data-act=ladd][data-k=back]');
+  await page.click('#sheet [data-act=lcur][data-k=back][data-v=USD]');
+  await page.fill('#f-back0', '5');
+  await openEntryMore(page);
+  await page.click('[data-act=fadv]');
+  await expect(page.locator('#f-back0'), 'the change is still there').toHaveValue('5');
+  await expect(page.locator('#f-preview')).toContainText('Costs $15');
+  await page.fill('#f-who', 'Scouts');
+  await page.click('[data-act=fsave]');
+
+  expect(await lastTx(page)).toMatchObject({
+    type: 'advance',
+    amount: 20,
+    currency: 'USD',
+    back: { USD: 5, LBP: 0 },
+  });
+  expect(await wallet(page)).toEqual({ USD: 85, LBP: 0 });
+  expect((await money(page)).spent).toBe(0);
+  await expect(owedList(page)).toContainText('$15');
+
+  // Paying it back is prefilled with what it actually cost
+  await page.click('#v-home [data-act=newRepay]');
+  await expect(page.locator('#f-pay0')).toHaveValue('15');
+  await page.click('#sheet .sheet-head [data-act=close]');
+
+  // History shows what it cost and how it was paid; reopening keeps the change line
+  await page.click('[data-act=nav][data-v=history]');
+  const row = page.locator('#histList .row', { hasText: 'Paid for Scouts' });
+  await expect(row).toContainText('paid $20 · $5 back');
+  await row.click();
+  await expect(page.locator('#f-back0')).toHaveValue('5');
+  await expect(page.locator('[data-act=fadv]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('price first: an LL price paid in $ keeps its change with pay me back', async ({ page }) => {
+  await freshWallet(page, 'price');
+  await page.click('#fab');
+  await page.click('#sheet [data-act=lcur][data-v=LBP]');
+  await page.fill('#f-pay0', '1350');
+  await page.click('[data-act=paidAdd]');
+  await page.fill('#f-paid', '20');
+  await expect(page.locator('#f-adj')).toHaveValue('440');
+  await openEntryMore(page);
+  await page.click('[data-act=fadv]');
+  await expect(page.locator('#f-paid'), 'what was paid is still there').toHaveValue('20');
+  await expect(page.locator('#f-adj'), 'and so is the change').toHaveValue('440');
+  await page.fill('#f-who', 'Scouts');
+  await page.click('[data-act=fsave]');
+
+  expect(await lastTx(page)).toMatchObject({
+    type: 'advance',
+    amount: 20,
+    currency: 'USD',
+    priceCur: 'LBP',
+    back: { USD: 0, LBP: 440000 },
+    rate: 89500,
+  });
+  expect(await wallet(page)).toEqual({ USD: 80, LBP: 440000 });
+  // Owed in the price's currency, the amount it actually cost
+  await expect(owedList(page)).toContainText('1,350,000 LL');
+  await page.click('#v-home [data-act=newRepay]');
+  await expect(page.locator('#sheet [data-act=lcur][aria-pressed=true]')).toHaveAttribute('data-v', 'LBP');
+  await expect(page.locator('#f-pay0')).toHaveValue('1350');
+});

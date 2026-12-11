@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 28,
+    date: '2026-12-11',
+    items: [
+      'Change now works with “Someone will pay me back”: switching it on keeps the change you typed, and what they owe is what it actually cost, in dollars or LL.',
+    ],
+  },
+  {
     v: 27,
     date: '2026-12-07',
     items: [

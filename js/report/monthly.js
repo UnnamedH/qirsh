@@ -6,7 +6,7 @@
 import { owed, paybacksOf } from '../advances.js';
 import { accName, isSavings } from '../accounts.js';
 import { budgetCats, budgetName, catName, inRange, sumIn, sumUSD } from '../ledger.js';
-import { backVec, other, toUSD, txCostUSD } from '../money.js';
+import { backVec, other, priceCurrency, toUSD, txCostUSD } from '../money.js';
 import { state } from '../state.js';
 import { txTitle } from '../ui/format.js';
 import { DAYS, MONTHS, addDays, ymd } from '../util.js';
@@ -320,9 +320,10 @@ function entriesSheet(d) {
 }
 
 function owedSheet(d) {
+  // In the currency it is owed in: the price's, when it was typed price first.
   const amt = (a, usdValue) => ({
-    v: a.currency === 'USD' ? round2(usdValue) : Math.round(usdValue * state.rate),
-    s: a.currency === 'USD' ? STYLE.usd : STYLE.lbp,
+    v: priceCurrency(a) === 'USD' ? round2(usdValue) : Math.round(usdValue * state.rate),
+    s: priceCurrency(a) === 'USD' ? STYLE.usd : STYLE.lbp,
   });
   const rows = [head('Who', 'For', 'Date', 'Paid', 'Paid back', 'Still owed', 'Status')];
   for (const a of d.owedList) {

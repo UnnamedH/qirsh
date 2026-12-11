@@ -1,5 +1,5 @@
 /* Money paid on someone else's behalf ("advances") and their paybacks. Pure: the state is passed in. */
-import { fmt, fromUSD, payVec, toUSD } from './money.js';
+import { fmt, fromUSD, payVec, priceCurrency, toUSD } from './money.js';
 
 /* An 'advance' is money paid on someone else's behalf: it leaves the wallet but is not spending. Paybacks ('repay',
    linked by advanceId) bring money back without being income. Closing an advance counts only the part never
@@ -19,19 +19,30 @@ export const paybacksOf = (s, id) =>
  */
 export const advanceOf = (s, r) => s.tx.find((t) => t.id === r.advanceId && t.type === 'advance');
 
-/* Amounts are compared in the advance's own currency. An amount in the other currency is converted
-   at the rate stored on its entry when it was saved, so changing the app's rate later does not change
-   how much is still owed. */
+/* Amounts are compared in the advance's own currency: its price currency when it was typed price first,
+   otherwise the one it was paid in. An amount in the other currency is converted at the rate stored on its
+   entry when it was saved, so changing the app's rate later does not change how much is still owed. Change
+   back on an advance is taken off, so what is owed is what it actually cost. */
+/** @typedef {Pick<import("./types.js").Tx, "amount" | "currency" | "rate" | "amount2" | "back">} Paid */
 /**
  * @param {import("./types.js").CoreState} s
- * @param {Pick<import("./types.js").Tx, "amount" | "currency" | "rate" | "amount2">} t
+ * @param {Paid & { type?: string }} t
  * @param {string} cur
  */
 function inCurrency(s, t, cur) {
   const v = payVec(t),
+    k = t.type === 'advance' && t.back ? t.back : { USD: 0, LBP: 0 },
+    USD = v.USD - k.USD,
+    LBP = v.LBP - k.LBP,
     rate = Number(t.rate) > 0 ? Number(t.rate) : s.rate;
-  return cur === 'USD' ? v.USD + v.LBP / rate : v.LBP + v.USD * rate;
+  return cur === 'USD' ? USD + LBP / rate : LBP + USD * rate;
 }
+
+/**
+ * The currency an advance is owed in.
+ * @param {import("./types.js").Tx} a
+ */
+export const owedCurrency = (a) => priceCurrency(a);
 
 /**
  * What an advance cost, how much came back and how much is left, each as USD at today's rate.
@@ -39,7 +50,7 @@ function inCurrency(s, t, cur) {
  * @param {import("./types.js").Tx} a
  */
 export function owed(s, a) {
-  const cur = a.currency,
+  const cur = owedCurrency(a),
     cost = inCurrency(s, a, cur),
     back = paybacksOf(s, a.id).reduce((n, r) => n + inCurrency(s, r, cur), 0),
     left = Math.max(0, cost - back),
@@ -61,12 +72,11 @@ export function owed(s, a) {
  * @returns {number}
  */
 export function leftIn(s, a, cur) {
-  const left = Math.max(
-    0,
-    inCurrency(s, a, a.currency) - paybacksOf(s, a.id).reduce((n, r) => n + inCurrency(s, r, a.currency), 0),
-  );
-  if (left < (a.currency === 'USD' ? 0.005 : 500)) return 0;
-  return inCurrency(s, { amount: left, currency: a.currency, rate: a.rate }, cur);
+  const c = owedCurrency(a);
+  const back = paybacksOf(s, a.id).reduce((n, r) => n + inCurrency(s, r, c), 0);
+  const left = Math.max(0, inCurrency(s, a, c) - back);
+  if (left < (c === 'USD' ? 0.005 : 500)) return 0;
+  return inCurrency(s, { amount: left, currency: c, rate: a.rate }, cur);
 }
 
 /**
@@ -74,4 +84,5 @@ export function leftIn(s, a, cur) {
  * @param {import("./types.js").Tx} a
  * @param {number} usd
  */
-export const fmtAdv = (s, a, usd) => fmt(fromUSD(usd, a.currency, s.rate), a.currency, { round: true });
+export const fmtAdv = (s, a, usd) =>
+  fmt(fromUSD(usd, owedCurrency(a), s.rate), owedCurrency(a), { round: true });

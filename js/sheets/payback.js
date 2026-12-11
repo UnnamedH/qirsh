@@ -2,7 +2,7 @@
 import { advanceOf, fmtAdv, owed, paybacksOf } from '../advances.js';
 import { ICON } from '../icons.js';
 import { catName } from '../ledger.js';
-import { fmt, fromUSD, parseInput, payParts, toInput } from '../money.js';
+import { fmt, fromUSD, parseInput, payParts, priceCurrency, toInput } from '../money.js';
 import { formFromTx, moneyLines, readForm } from './entry.js';
 import { closeSheet, drawSheet, form, openSheet, setForm, sheetKind } from './sheet.js';
 import { state } from '../state.js';
@@ -104,7 +104,9 @@ export function repayForm(a, r, returnTo) {
       toTouched: true,
       returnTo,
     };
-  const left = fromUSD(owed(a).left, a.currency);
+  // Owed in the price's currency when the entry was typed price first.
+  const cur = priceCurrency(a),
+    left = fromUSD(owed(a).left, cur);
   return {
     type: 'repay',
     mode: 'new',
@@ -112,8 +114,8 @@ export function repayForm(a, r, returnTo) {
     advanceId: a.id,
     pay: [
       {
-        cur: a.currency,
-        v: left > 0 ? toInput(left, a.currency) : '',
+        cur,
+        v: left > 0 ? toInput(left, cur) : '',
       },
     ],
     back: [],

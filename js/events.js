@@ -492,11 +492,8 @@ function onAct(el) {
       break;
     case 'fadv':
       readForm();
-      if (form.type === 'advance') form.type = 'expense';
-      else {
-        form.type = 'advance';
-        form.back = [];
-      }
+      // The amounts, including any change back, stay as typed: paying for someone else can have change too.
+      form.type = form.type === 'advance' ? 'expense' : 'advance';
       drawSheet();
       break;
     case 'newRepay': {
