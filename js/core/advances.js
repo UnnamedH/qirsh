@@ -86,3 +86,42 @@ export function leftIn(s, a, cur) {
  */
 export const fmtAdv = (s, a, usd) =>
   fmt(fromUSD(usd, owedCurrency(a), s.rate), owedCurrency(a), { round: true });
+
+/* The same person can be typed a little differently from one entry to the next ("Rami", "rami "), so names are
+   matched without case or extra spaces. Entries with no name are grouped as "Someone". */
+/** @param {string | undefined} who */
+export const personKey = (who) => (who || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Advances not yet paid back, grouped by the person who owes them. Each group has the name as last typed, its entries
+ * (newest first), the total still owed as USD at today's rate, and the currency they are all owed in (null when they
+ * differ). Groups are ordered by their newest entry.
+ * @param {import("./types.js").CoreState} s
+ */
+export function owedByPerson(s) {
+  /** @type {Map<string, { key: string, name: string, items: { t: import("./types.js").Tx, o: ReturnType<typeof owed> }[], left: number, cur: string | null }>} */
+  const groups = new Map();
+  s.tx
+    .filter((t) => t.type === 'advance')
+    .map((t) => ({ t, o: owed(s, t) }))
+    .filter((x) => !x.o.settled)
+    .sort((a, c) => c.t.date.localeCompare(a.t.date) || (c.t.createdAt || 0) - (a.t.createdAt || 0))
+    .forEach((x) => {
+      const key = personKey(x.t.who);
+      let g = groups.get(key);
+      if (!g) {
+        g = {
+          key,
+          name: (x.t.who || '').trim().replace(/\s+/g, ' '),
+          items: [],
+          left: 0,
+          cur: owedCurrency(x.t),
+        };
+        groups.set(key, g);
+      }
+      g.items.push(x);
+      g.left += x.o.left;
+      if (g.cur !== owedCurrency(x.t)) g.cur = null;
+    });
+  return [...groups.values()];
+}

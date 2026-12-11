@@ -13,3 +13,6 @@ export const owed = (a) => core.owed(state, a);
 export const leftIn = (a, cur) => core.leftIn(state, a, cur);
 
 export const fmtAdv = (a, usd) => core.fmtAdv(state, a, usd);
+
+/** Advances not yet paid back, grouped by who owes them, newest first. */
+export const owedByPerson = () => core.owedByPerson(state);

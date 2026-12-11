@@ -35,6 +35,7 @@
  * @property {string} [closedOn]
  * @property {number} [createdAt]
  * @property {string} [note]
+ * @property {string} [who]
  */
 /**
  * The part of an app's saved data that the core reads and writes.

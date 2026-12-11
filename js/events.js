@@ -79,6 +79,7 @@ import { setUndoFn, toast, undoFn } from './ui/toast.js';
 import {
   armed,
   hist,
+  owedOpen,
   pendingImport,
   pendingMove,
   setArmed,
@@ -275,6 +276,12 @@ function onAct(el) {
       if (state.settings.homeFold[v]) delete state.settings.homeFold[v];
       else state.settings.homeFold[v] = true;
       commit();
+      break;
+    case 'owedPerson':
+      // Shows or hides one person's separate entries under their total on Home. Not saved.
+      if (owedOpen.has(v)) owedOpen.delete(v);
+      else owedOpen.add(v);
+      render();
       break;
     case 'toggleAccs': {
       const open = el.getAttribute('aria-expanded') === 'true';

@@ -208,6 +208,52 @@ test('advances: paybacks reduce what is owed and a part payback in LL uses its s
   assert.equal(adv.advanceOf(s, r), a);
 });
 
+test('advances: owedByPerson groups open entries by name, with a total each', () => {
+  const a = (id, who, date, o = {}) => ({
+    id,
+    type: 'advance',
+    who,
+    date,
+    currency: 'USD',
+    amount: 10,
+    rate: 90000,
+    ...o,
+  });
+  const s = mk({
+    tx: [
+      a('a1', 'Rami', '2026-03-01'),
+      a('a2', ' rami  ', '2026-03-05', { amount: 20 }),
+      a('a3', 'Sara', '2026-03-03'),
+      a('a4', 'Rami', '2026-03-04', { currency: 'LBP', amount: 450000 }),
+      a('a5', 'Sara', '2026-03-02', { closed: true }),
+      a('a6', 'Rami', '2026-02-01'),
+      {
+        id: 'r6',
+        type: 'repay',
+        advanceId: 'a6',
+        date: '2026-02-02',
+        currency: 'USD',
+        amount: 10,
+        rate: 90000,
+      },
+    ],
+  });
+  const g = adv.owedByPerson(s);
+  assert.deepEqual(
+    g.map((x) => [x.key, x.items.map((i) => i.t.id)]),
+    [
+      ['rami', ['a2', 'a4', 'a1']],
+      ['sara', ['a3']],
+    ],
+  );
+  // The name as typed on the newest entry, tidied; the total adds both currencies; mixed currencies have no one cur.
+  assert.equal(g[0].name, 'rami');
+  assert.equal(g[0].left, 35);
+  assert.equal(g[0].cur, null);
+  assert.equal(g[1].left, 10);
+  assert.equal(g[1].cur, 'USD');
+});
+
 test('advances: change back is taken off what is owed and off the balance, in USD and LL', () => {
   // Paid $20 for someone, got 450,000 LL change: they owe $15.
   const a = {
