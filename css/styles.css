@@ -1669,6 +1669,21 @@ a.btn {
 .row > .btn.sm {
   flex: none;
 }
+/* Home's "Owed to you": a person with several entries is one row with their total and a chevron; tapped, their
+   entries show under it, set in a little. */
+.owed-person > .row-btn > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex: none;
+}
+.owed-person > .row-btn[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+.owed-items > .row {
+  padding-left: 60px;
+  border-top: 1px solid var(--line);
+}
 .news {
   display: flex;
   flex-direction: column;

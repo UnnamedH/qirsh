@@ -1,5 +1,5 @@
 /* Home view. */
-import { fmtAdv, owed } from '../advances.js';
+import { fmtAdv, owedByPerson } from '../advances.js';
 import { MAIN, accName, accounts } from '../accounts.js';
 import { ICON } from '../icons.js';
 import { balances, budgetCats, budgetName, budgetStatus, combinedUSD, range, sumIn } from '../ledger.js';
@@ -10,7 +10,7 @@ import { state } from '../state.js';
 import { templates } from '../templates.js';
 import { budgetHtml, txAmt, txGlyph, txTitle } from '../ui/format.js';
 import { dueNow, recAmount, recName } from '../recurring.js';
-import { quickTab } from '../ui/ui-state.js';
+import { owedOpen, quickTab } from '../ui/ui-state.js';
 import { $, MONTHS, cap, dayLabel, esc } from '../util.js';
 
 /* Home has the full stack of sections once there is something to show: the sample, an entry, a budget
@@ -90,42 +90,14 @@ export function renderHome() {
     $('#v-home').innerHTML = h;
     return;
   }
-  const open = state.tx
-    .filter((t) => t.type === 'advance')
-    .map((t) => ({ t, o: owed(t) }))
-    .filter((x) => !x.o.settled)
-    .sort((a, c) => c.t.date.localeCompare(a.t.date));
-  if (open.length)
+  const people = owedByPerson();
+  if (people.length)
     h += fold(
       'owed',
       'Owed to you',
-      '<span class="num priv">' + fmtDisp(open.reduce((s, x) => s + x.o.left, 0)) + '</span>',
+      '<span class="num priv">' + fmtDisp(people.reduce((s, g) => s + g.left, 0)) + '</span>',
       '',
-      '<div class="list">' +
-        open
-          .map(
-            ({ t, o }) =>
-              '<div class="row"><button class="row-btn" data-act="editTx" data-id="' +
-              esc(t.id) +
-              '">' +
-              txGlyph(t) +
-              '<span class="row-main"><span class="row-title">' +
-              esc(t.who || 'Someone') +
-              '</span><span class="row-sub">' +
-              esc(
-                (t.note ? t.note + ' · ' : '') +
-                  dayLabel(t.date) +
-                  (o.back > 0 ? ' · ' + fmtAdv(t, o.back) + ' back so far' : ''),
-              ) +
-              '</span></span>' +
-              '<span class="amt priv">' +
-              fmtAdv(t, o.left) +
-              '</span></button><button class="btn sm" data-act="newRepay" data-id="' +
-              esc(t.id) +
-              '">Paid back</button></div>',
-          )
-          .join('') +
-        '</div>',
+      '<div class="list">' + people.map(owedPerson).join('') + '</div>',
     );
   let quickBody = '';
   if (!list.length)
@@ -275,6 +247,70 @@ function otherAccounts(b) {
         .join('') +
       '</div>';
   return h + '</section>';
+}
+
+/* One entry still owed, with its Paid back button. Inside a person's group the name is already above it, so the
+   row leads with the note, or the date when there is none. */
+function owedRow({ t, o }, inGroup) {
+  const title = inGroup ? t.note || dayLabel(t.date) : t.who || 'Someone',
+    sub = (
+      inGroup ? (t.note ? [dayLabel(t.date)] : []) : t.note ? [t.note, dayLabel(t.date)] : [dayLabel(t.date)]
+    )
+      .concat(o.back > 0 ? [fmtAdv(t, o.back) + ' back so far'] : [])
+      .join(' · ');
+  return (
+    '<div class="row' +
+    (inGroup ? ' owed-item' : '') +
+    '"><button class="row-btn" data-act="editTx" data-id="' +
+    esc(t.id) +
+    '">' +
+    (inGroup ? '' : txGlyph(t)) +
+    '<span class="row-main"><span class="row-title">' +
+    esc(title) +
+    '</span>' +
+    (sub ? '<span class="row-sub">' + esc(sub) + '</span>' : '') +
+    '</span>' +
+    '<span class="amt priv">' +
+    fmtAdv(t, o.left) +
+    '</span></button><button class="btn sm" data-act="newRepay" data-id="' +
+    esc(t.id) +
+    '">Paid back</button></div>'
+  );
+}
+
+/* Everything one person owes, as one row with their total. Someone with a single entry gets that entry's row as
+   before; with several, tapping the row shows each entry under it, each with its own Paid back. */
+function owedPerson(g, i) {
+  if (g.items.length === 1) return owedRow(g.items[0], false);
+  const open = owedOpen.has(g.key),
+    first = g.items[0].t,
+    total = g.cur ? fmtAdv(first, g.left) : fmtDisp(g.left);
+  return (
+    '<div class="row owed-person"><button class="row-btn" data-act="owedPerson" data-v="' +
+    esc(g.key) +
+    '" aria-controls="owed-p' +
+    i +
+    '" aria-expanded="' +
+    open +
+    '">' +
+    txGlyph(first) +
+    '<span class="row-main"><span class="row-title">' +
+    esc(g.name || 'Someone') +
+    '</span><span class="row-sub">' +
+    g.items.length +
+    ' entries</span></span><span class="amt priv">' +
+    total +
+    '</span>' +
+    ICON.right +
+    '</button></div>' +
+    (open
+      ? '<div class="owed-items" id="owed-p' +
+        i +
+        '">' +
+        g.items.map((x) => owedRow(x, true)).join('') +
+        '</div>'
+      : '')
+  );
 }
 
 /* A Home section whose header folds it down to a one-line summary of what's inside. `extra` (a link

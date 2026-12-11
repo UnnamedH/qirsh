@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 29,
+    date: '2026-12-11',
+    items: [
+      'On Home, “Owed to you” shows each person once with their total. Someone who owes you for several things has one row; tap it to see each entry and mark it paid back.',
+    ],
+  },
+  {
     v: 28,
     date: '2026-12-11',
     items: [

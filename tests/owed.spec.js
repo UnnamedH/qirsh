@@ -199,3 +199,58 @@ test('price first: an LL price paid in $ keeps its change with pay me back', asy
   await expect(page.locator('#sheet [data-act=lcur][aria-pressed=true]')).toHaveAttribute('data-v', 'LBP');
   await expect(page.locator('#f-pay0')).toHaveValue('1350');
 });
+
+test('Owed to you shows each person once with their total, and their entries on a tap', async ({ page }) => {
+  await openApp(page);
+  await page.click('[data-act=clearSample]');
+  await page.evaluate(() => {
+    const s = window.__qirsh.state;
+    const adv = (id, who, date, amount, currency = 'USD', note = '') => ({
+      id,
+      type: 'advance',
+      who,
+      date,
+      amount,
+      currency,
+      note,
+      rate: 89500,
+      account: 'wallet',
+      createdAt: 1,
+    });
+    s.tx.push(
+      adv('r1', 'Rami', '2026-12-01', 10, 'USD', 'Pizza'),
+      adv('r2', 'rami ', '2026-11-30', 5, 'USD', 'Taxi'),
+      adv('s1', 'Sara', '2026-12-02', 900000, 'LBP', 'Printing'),
+    );
+  });
+  await page.click('[data-act=nav][data-v=settings]');
+  await page.click('[data-act=nav][data-v=home]');
+
+  const list = owedList(page);
+  const rami = list.locator('[data-act=owedPerson]');
+  await expect(rami).toHaveCount(1);
+  await expect(rami).toContainText('Rami');
+  await expect(rami).toContainText('2 entries');
+  await expect(rami).toContainText('$15');
+  await expect(rami).toHaveAttribute('aria-expanded', 'false');
+  // Sara has one entry, so it is that entry's own row with its Paid back button.
+  await expect(list.locator('[data-act=newRepay]')).toHaveCount(1);
+  await expect(list).toContainText('900,000 LL');
+
+  await rami.click();
+  await expect(rami).toHaveAttribute('aria-expanded', 'true');
+  const items = list.locator('.owed-items .row');
+  await expect(items).toHaveCount(2);
+  // Newest first; the name, typed slightly differently, still matched.
+  await expect(items.first()).toContainText('Pizza');
+  await expect(items.nth(1)).toContainText('Taxi');
+  await expect(items.nth(1)).toContainText('$5');
+
+  // Paying one back in full leaves Rami with one entry, shown as a plain row.
+  await items.first().locator('[data-act=newRepay]').click();
+  await expect(page.locator('#f-pay0')).toHaveValue('10');
+  await page.click('[data-act=rsave]');
+  await expect(list.locator('[data-act=owedPerson]')).toHaveCount(0);
+  await expect(list.locator('[data-act=newRepay]')).toHaveCount(2);
+  await expect(list).toContainText('Taxi');
+});

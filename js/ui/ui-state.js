@@ -31,6 +31,10 @@ export const hist = {
    their move and delete buttons, and which category's colour choices are open. */
 export const setUi = { page: null, backup: null, catEdit: false, colourFor: null };
 
+/* Home's "Owed to you": the people (by personKey) whose separate entries are shown under their total. Not saved, so
+   Home opens tidy. */
+export const owedOpen = new Set();
+
 export let pendingImport = null,
   pendingMove = null,
   armed = null,
