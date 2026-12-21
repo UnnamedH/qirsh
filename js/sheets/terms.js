@@ -22,7 +22,7 @@ export const termsSheet = () =>
   mail() +
   '.</p>' +
   sec('Your data stays on your phone', [
-    'Everything you enter in Frata is saved in this browser on this phone. Frata has no account and no server, and it never sends your entries, balances or anything else you type anywhere. The browser is set to block it from contacting any other website.',
+    'Everything you enter in Frata is saved in this browser on this phone. Frata has no account, and apart from the optional reminders below it has no server. It never sends your entries, balances or anything else you type anywhere. The browser is set to block it from contacting any other website.',
     'Your data isn’t encrypted on the phone. Clearing the browser’s data or removing the app deletes it, so keep a backup (Settings → Backup). Backup files are yours: they go wherever you save or send them.',
   ]) +
   sec('Reminders (optional)', [

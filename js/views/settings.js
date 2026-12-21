@@ -198,7 +198,7 @@ export function renderSettings() {
     '</div></section>';
   h +=
     '<section class="sec"><h2>Privacy</h2><div class="card">' +
-    '<p class="note">Your data stays on this phone. Frata never sends it anywhere.</p>' +
+    '<p class="note">Your data stays on this phone. Frata never sends it anywhere. Only if you turn on Reminders, the hour you pick, your time zone and the date of your last entry are shared; see Privacy &amp; terms.</p>' +
     '<div class="links"><button class="link" data-act="termsOpen">Privacy &amp; terms</button></div>' +
     '</div></section>';
   // Deleting everything sits last, out of the way of everyday settings.
