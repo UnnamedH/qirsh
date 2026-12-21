@@ -10,7 +10,7 @@
  * then offers to reload. Run `npm run stamp` after changing app files; tests/precache.spec.js
  * fails if BUILD is out of date or a file is missing from APP.
  */
-const BUILD = 'e3b92ff49cf5';
+const BUILD = '6859d405c144';
 const CACHE = 'qirsh-' + BUILD;
 const APP = [
   './',
@@ -26,6 +26,7 @@ const APP = [
   'js/core/advances.js',
   'js/core/colors.js',
   'js/core/dev-host.js',
+  'js/core/hints.js',
   'js/core/ledger.js',
   'js/core/money.js',
   'js/core/plus.js',
@@ -112,7 +113,9 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE && k !== 'frata-hints').map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -147,16 +150,43 @@ const NUDGES = [
   'A quick note now saves a mystery later 🔍 What did you spend today?',
 ];
 
+/* Smart reminders: the page leaves today's usual-but-missing spending in the 'frata-hints' cache. */
+const SMART = [
+  (n) => 'You usually add ' + n + ' around now. Forgot today’s? 🐹',
+  (n) => 'Psst… no ' + n + ' in the books yet today. Add it? 🪙',
+  (n) => 'Did ' + n + ' sneak by today? Two taps and it’s noted 🔍',
+];
+
+async function reminderText() {
+  try {
+    const hit = await (await caches.open('frata-hints')).match('hints');
+    const h = hit && (await hit.json());
+    const d = new Date();
+    const today =
+      d.getFullYear() +
+      '-' +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(d.getDate()).padStart(2, '0');
+    if (h && h.day === today && h.items.length) {
+      const names = h.items.map((i) => (i.icon ? i.icon + ' ' : '') + i.name);
+      return SMART[Math.floor(Math.random() * SMART.length)](names.join(' or '));
+    }
+  } catch (e) {}
+  return NUDGES[Math.floor(Math.random() * NUDGES.length)];
+}
+
 self.addEventListener('push', (e) => {
-  const body = NUDGES[Math.floor(Math.random() * NUDGES.length)];
   e.waitUntil(
-    self.registration.showNotification('Frata', {
-      body,
-      icon: 'icons/icon-192.png',
-      badge: 'icons/favicon.png',
-      tag: 'frata-reminder',
-      data: { url: './#add' },
-    }),
+    reminderText().then((body) =>
+      self.registration.showNotification('Frata', {
+        body,
+        icon: 'icons/icon-192.png',
+        badge: 'icons/favicon.png',
+        tag: 'frata-reminder',
+        data: { url: './#add' },
+      }),
+    ),
   );
 });
 

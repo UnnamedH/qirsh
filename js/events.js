@@ -852,6 +852,10 @@ function onAct(el) {
         });
       }
       break;
+    case 'remindSmart':
+      state.settings.reminderSmart = !state.settings.reminderSmart;
+      commit();
+      break;
     case 'setTheme':
       state.settings.theme = v;
       commit();

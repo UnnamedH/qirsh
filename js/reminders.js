@@ -1,4 +1,5 @@
 /* Daily "add your expenses" reminders: asks the phone for push permission and tells Frata's server when to nudge. */
+import { usualMissing } from './core/hints.js';
 import { STANDALONE, IOS } from './pwa.js';
 import { isSampleTx } from './sample.js';
 import { state } from './state.js';
@@ -80,6 +81,7 @@ export async function enableReminders() {
       (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
     if (!(await put(sub)).ok) throw new Error('save failed');
     state.settings.reminders = true;
+    writeHints();
     setStatus('on');
     return '';
   } catch (e) {
@@ -104,8 +106,26 @@ export async function disableReminders() {
 let timer = null;
 let lastSent = '';
 
+/* The words for the smart reminder are worked out here and left for the service worker in Cache Storage, which
+   it can read when a push arrives. They never go to the server. */
+export const HINTS_CACHE = 'frata-hints';
+
+export async function writeHints() {
+  if (!('caches' in window)) return;
+  try {
+    // Off: remove the hint, but don't create the cache just to find it empty.
+    if (!(state.settings.reminders && state.settings.reminderSmart))
+      return void ((await caches.has(HINTS_CACHE)) && (await caches.delete(HINTS_CACHE)));
+    const c = await caches.open(HINTS_CACHE);
+    const today = ymd(new Date());
+    const own = { tx: state.tx.filter((t) => !isSampleTx(t)), categories: state.categories };
+    await c.put('hints', new Response(JSON.stringify({ day: today, items: usualMissing(own, today) })));
+  } catch (e) {}
+}
+
 /** Tells the server the reminder hour or today's logging changed. Quiet when reminders are off or offline. */
 export function syncReminders() {
+  writeHints();
   if (!state.settings.reminders || !capable()) return;
   clearTimeout(timer);
   timer = setTimeout(async () => {

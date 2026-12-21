@@ -14,6 +14,8 @@ async function pushPhone(page, { server = 'ok', iphone = false } = {}) {
     window.__sub = null;
     PushManager.prototype.getSubscription = async () => window.__sub;
     PushManager.prototype.subscribe = async () => (window.__sub = sub);
+    // CI's browser may report notifications as blocked; a normal phone starts at 'default'.
+    Object.defineProperty(Notification, 'permission', { get: () => 'default', configurable: true });
     Notification.requestPermission = async () => 'granted';
   }, iphone);
   const sent = [];
@@ -125,4 +127,72 @@ test('a push shows a friendly notification that opens a new expense', async ({ p
   expect(result.body.length).toBeGreaterThan(10);
   expect(result.data.url).toBe('./#add');
   expect(result.tag).toBe('frata-reminder');
+});
+
+/** Four coffees over the last two weeks, none today: a habit. */
+const coffeeHabit = () => {
+  const ymd = (d) =>
+    d.getFullYear() +
+    '-' +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(d.getDate()).padStart(2, '0');
+  const tx = [2, 4, 7, 9].map((back, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    return {
+      id: 'c' + i,
+      type: 'expense',
+      amount: 2,
+      currency: 'USD',
+      categoryId: 'coffee',
+      account: 'wallet',
+      note: '',
+      date: ymd(d),
+      rate: 89500,
+    };
+  });
+  return JSON.stringify({ tx });
+};
+
+test('smart reminders are opt in and name a usual expense that is still missing', async ({
+  page,
+  context,
+}) => {
+  await pushPhone(page);
+  await openApp(page, { storage: { 'qirsh.v1': coffeeHabit() } });
+  await settings(page);
+  await expect(page.locator('[data-act=remindSmart]')).toHaveCount(0); // only once reminders are on
+  await page.click('[data-act=remindToggle]');
+  await expect(page.locator('[data-act=remindSmart]')).toHaveAttribute('aria-pressed', 'false');
+  const hints = () =>
+    page.evaluate(async () => {
+      const hit = await (await caches.open('frata-hints')).match('hints');
+      return hit ? hit.json() : null;
+    });
+  expect(await hints()).toBeNull(); // off: nothing is prepared
+
+  await page.click('[data-act=remindSmart]');
+  await expect(page.locator('[data-act=remindSmart]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await hints())?.items.map((i) => i.name)).toEqual(['Coffee']);
+
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  const body = () =>
+    sw.evaluate(async () => {
+      let got = null;
+      const orig = self.registration.showNotification.bind(self.registration);
+      self.registration.showNotification = (t, o) => ((got = o.body), orig(t, o).catch(() => {}));
+      let waiting;
+      const ev = new Event('push');
+      ev.waitUntil = (p) => (waiting = p);
+      self.dispatchEvent(ev);
+      await waiting;
+      return got;
+    });
+  expect(await body()).toContain('Coffee');
+
+  await page.click('[data-act=remindSmart]'); // back off: the hint is removed and the push is generic again
+  await expect.poll(hints).toBeNull();
+  expect(await body()).not.toContain('Coffee');
 });

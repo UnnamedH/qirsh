@@ -490,7 +490,12 @@ function remindersSection() {
               hourLabel(h) +
               '</option>',
           ).join('') +
-          '</select></div>'
+          '</select></div>' +
+          '<div class="set-row"><span>Mention usual spending</span><button class="btn sm" data-act="remindSmart" aria-pressed="' +
+          state.settings.reminderSmart +
+          '">' +
+          (state.settings.reminderSmart ? 'On' : 'Off') +
+          '</button></div><p class="note">Nudges like “You usually add ☕ Coffee around now”, for things you often spend on and haven’t added today. Worked out on your phone and never sent anywhere.</p>'
         : '');
   return (
     '<section class="sec" id="remindSec"><h2>Reminders</h2><div class="card">' + body + '</div></section>'

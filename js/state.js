@@ -20,6 +20,7 @@ export function blankState() {
       entryStyle: 'paid',
       hide: false,
       reminders: false,
+      reminderSmart: false,
       reminderHour: 20,
       accountsOpen: null,
       homeFold: {},
@@ -62,6 +63,8 @@ function normalizeSettings(st, defaults) {
     hide: st.hide === true,
     // Daily reminder to add expenses: whether this phone asked for it, and the hour (0-23) it should come.
     reminders: st.reminders === true,
+    // Also name usual spending not added yet; worked out on the phone, so it is a separate, opt-in choice.
+    reminderSmart: st.reminderSmart === true,
     reminderHour:
       Number.isInteger(+st.reminderHour) &&
       +st.reminderHour >= 0 &&
