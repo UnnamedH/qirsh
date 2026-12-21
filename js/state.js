@@ -19,6 +19,8 @@ export function blankState() {
       theme: 'system',
       entryStyle: 'paid',
       hide: false,
+      reminders: false,
+      reminderHour: 20,
       accountsOpen: null,
       homeFold: {},
     },
@@ -58,6 +60,16 @@ function normalizeSettings(st, defaults) {
     entryStyle: st.entryStyle === 'price' ? 'price' : defaults.entryStyle,
     // Balances blurred on Home, for showing the app to someone.
     hide: st.hide === true,
+    // Daily reminder to add expenses: whether this phone asked for it, and the hour (0-23) it should come.
+    reminders: st.reminders === true,
+    reminderHour:
+      Number.isInteger(+st.reminderHour) &&
+      +st.reminderHour >= 0 &&
+      +st.reminderHour <= 23 &&
+      st.reminderHour !== null &&
+      st.reminderHour !== ''
+        ? +st.reminderHour
+        : defaults.reminderHour,
     // Other accounts on Home shown or folded away; null until chosen, then the number of accounts decides.
     accountsOpen: typeof st.accountsOpen === 'boolean' ? st.accountsOpen : null,
     // Home sections folded down to a one-line summary; anything else in a backup is dropped.

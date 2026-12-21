@@ -11,6 +11,7 @@ import { recAmount, recEvery, recName } from '../recurring.js';
 import { ICON } from '../icons.js';
 import { catName } from '../ledger.js';
 import { toInput } from '../money.js';
+import { reminderStatus } from '../reminders.js';
 import { rescuedData, state } from '../state.js';
 import { ACCENTS, DEFAULT_ACCENT } from '../theme.js';
 import { thousandsInput } from '../ui/amount.js';
@@ -151,6 +152,7 @@ export function renderSettings() {
     '</label></div>' +
     '</div></section>';
   // Accounts and categories are long lists, so each has its own page (setUi.page) behind a row here.
+  h += remindersSection();
   h += settingsLinks();
   // Frata itself: Plus, feedback and support, together so they take one section, not three.
   h +=
@@ -449,6 +451,52 @@ function categoriesPage() {
 }
 
 /* The rows that open Accounts and Categories, each with a short summary of what's inside. */
+/* Daily push reminder. Hidden where the phone or the server can't do it; on iPhone it explains the Home Screen step. */
+const hourLabel = (n) => (n % 12 || 12) + (n < 12 ? ' am' : ' pm');
+
+function remindersSection() {
+  const st = reminderStatus;
+  if (['checking', 'unsupported', 'unavailable'].includes(st)) return '';
+  const on = st === 'on';
+  let body;
+  if (st === 'install')
+    body =
+      '<p class="note">iPhone only sends reminders to apps on the Home Screen. Tap Share, then Add to Home Screen, and open Frata from there.</p>';
+  else if (st === 'blocked')
+    body =
+      '<p class="note">Notifications are blocked for Frata. Allow them in your phone’s settings, then come back here.</p>';
+  else
+    body =
+      '<p class="note">A friendly nudge once a day to add what you spent. It stays quiet on days you’ve already added something.</p>' +
+      '<div class="set-row"><span>Remind me</span><button class="btn sm' +
+      (on ? '' : ' primary') +
+      '" data-act="remindToggle" aria-pressed="' +
+      on +
+      '"' +
+      (st === 'busy' ? ' disabled' : '') +
+      '>' +
+      (on ? 'Turn off' : 'Turn on') +
+      '</button></div>' +
+      (on
+        ? '<div class="set-row"><label for="remindHour">At</label><select class="input" id="remindHour" style="flex:0 0 auto;width:auto">' +
+          Array.from(
+            { length: 24 },
+            (_, h) =>
+              '<option value="' +
+              h +
+              '"' +
+              (h === state.settings.reminderHour ? ' selected' : '') +
+              '>' +
+              hourLabel(h) +
+              '</option>',
+          ).join('') +
+          '</select></div>'
+        : '');
+  return (
+    '<section class="sec" id="remindSec"><h2>Reminders</h2><div class="card">' + body + '</div></section>'
+  );
+}
+
 function settingsLinks() {
   const accs = accounts();
   const n = (type) => state.categories.filter((c) => c.type === type).length;

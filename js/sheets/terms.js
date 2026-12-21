@@ -4,7 +4,7 @@ import { ICON } from '../icons.js';
 import { esc } from '../util.js';
 
 /* Change this whenever the text below changes in substance. */
-export const TERMS_UPDATED = '26 November 2026';
+export const TERMS_UPDATED = '21 December 2026';
 /* How long after buying Frata Plus a refund can be asked for. */
 export const REFUND_DAYS = 7;
 
@@ -24,6 +24,9 @@ export const termsSheet = () =>
   sec('Your data stays on your phone', [
     'Everything you enter in Frata is saved in this browser on this phone. Frata has no account and no server, and it never sends your entries, balances or anything else you type anywhere. The browser is set to block it from contacting any other website.',
     'Your data isn’t encrypted on the phone. Clearing the browser’s data or removing the app deletes it, so keep a backup (Settings → Backup). Backup files are yours: they go wherever you save or send them.',
+  ]) +
+  sec('Reminders (optional)', [
+    'If you turn on Settings → Reminders, Frata’s server keeps your phone’s push address (made by your browser), the hour you chose, your time zone, and the date you last added an entry, only so it can send a nudge at the right time and skip it on days you’ve added something. No amounts, notes, categories or names are ever sent. Turn reminders off and that is deleted.',
   ]) +
   sec('The website', [
     'frata.cc is hosted by Cloudflare. Like any website host, it sees the basic details of each visit that browsers send, such as the IP address and the type of browser, to deliver the app and protect it from abuse. Frata adds no analytics, adverts or tracking of its own.',

@@ -26,6 +26,7 @@ import {
 import { balances, budgetCats, catName, catOf } from './ledger.js';
 import { fmt, other, parseAmt, parseInput, toInput } from './money.js';
 import { dismissSafariTip } from './pwa.js';
+import { disableReminders, enableReminders } from './reminders.js';
 import {
   adjustForm,
   adjustView,
@@ -840,6 +841,17 @@ function onAct(el) {
       state.settings.entryStyle = v;
       commit();
       break;
+    case 'remindToggle':
+      if (state.settings.reminders) {
+        disableReminders().then(() => commit());
+      } else {
+        // The permission question has to start from this tap, so it is asked before anything else.
+        enableReminders().then((msg) => {
+          if (msg) toast(msg);
+          commit();
+        });
+      }
+      break;
     case 'setTheme':
       state.settings.theme = v;
       commit();
@@ -1208,6 +1220,11 @@ document.addEventListener('input', (e) => {
     render();
     return;
   }
+  if (t.id === 'remindHour') {
+    state.settings.reminderHour = +t.value;
+    commit();
+    return;
+  }
   if (t.id === 'accentPick' && hexRgb(t.value)) {
     state.settings.accent = t.value.toUpperCase();
     applyTheme();
@@ -1350,6 +1367,7 @@ if (window.matchMedia) {
 
 /* A new version finished downloading in the background (see js/pwa.js). */
 window.addEventListener('qirsh:update-ready', () => render());
+window.addEventListener('qirsh:reminders', () => render());
 window.addEventListener('hashchange', checkMove);
 
 /* Swipes: drag a sheet down to close it, swipe sideways between tabs (js/ui/swipe.js). The move

@@ -5,6 +5,7 @@ import { backVec, entryValueIn, fmt, parseAmt, payVec, txCostUSD } from './money
 import { isDevHost } from './core/dev-host.js';
 import { checkMove, moveLink } from './handoff.js';
 import { registerSW } from './pwa.js';
+import { syncReminders } from './reminders.js';
 import { openFromLink } from './shortcuts.js';
 import { newsList, setNewsList } from './sheets/news.js';
 import { openSheet, setForm } from './sheets/sheet.js';
@@ -65,3 +66,5 @@ checkMove();
 
 persistStorage();
 registerSW();
+// Reminders only: lets the server know about a new day or a changed hour. Does nothing unless they're on.
+syncReminders();

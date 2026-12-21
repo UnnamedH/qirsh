@@ -1,0 +1,128 @@
+import { test, expect, openApp, appState, pickCat } from './helpers.js';
+
+/** A phone that can do push, with a stand-in for the browser's push service. */
+async function pushPhone(page, { server = 'ok', iphone = false } = {}) {
+  await page.addInitScript((iphone) => {
+    if (iphone)
+      Object.defineProperty(navigator, 'userAgent', {
+        get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)',
+      });
+    const sub = {
+      endpoint: 'https://fcm.googleapis.com/fcm/send/test',
+      unsubscribe: async () => ((window.__sub = null), true),
+    };
+    window.__sub = null;
+    PushManager.prototype.getSubscription = async () => window.__sub;
+    PushManager.prototype.subscribe = async () => (window.__sub = sub);
+    Notification.requestPermission = async () => 'granted';
+  }, iphone);
+  const sent = [];
+  await page.route('**/api/reminders**', async (route) => {
+    const r = route.request();
+    if (server !== 'ok') return route.fulfill({ status: 503, body: '{}' });
+    if (r.method() === 'GET') return route.fulfill({ json: { key: 'BAUQ' + 'A'.repeat(83) } });
+    sent.push({ method: r.method(), body: r.postDataJSON() });
+    return route.fulfill({ json: { ok: true } });
+  });
+  return sent;
+}
+
+const settings = (page) => page.click('.tabs [data-act=nav][data-v=settings]');
+
+test('turning reminders on and off, and choosing the hour', async ({ page }) => {
+  const sent = await pushPhone(page);
+  await openApp(page);
+  await settings(page);
+  await expect(page.locator('#remindSec')).toBeVisible();
+  await page.click('[data-act=remindToggle]');
+  await expect(page.locator('#remindHour')).toBeVisible();
+  expect((await appState(page)).settings.reminders).toBe(true);
+  expect(sent.at(-1).method).toBe('PUT');
+  expect(sent.at(-1).body).toMatchObject({ endpoint: 'https://fcm.googleapis.com/fcm/send/test', hour: 20 });
+  expect(sent.at(-1).body.tz).toBeTruthy();
+
+  await page.selectOption('#remindHour', '9');
+  await expect.poll(() => sent.at(-1).body.hour).toBe(9);
+  expect((await appState(page)).settings.reminderHour).toBe(9);
+
+  await page.click('[data-act=remindToggle]');
+  await expect(page.locator('#remindHour')).toHaveCount(0);
+  expect((await appState(page)).settings.reminders).toBe(false);
+  await expect.poll(() => sent.at(-1).method).toBe('DELETE');
+});
+
+test('adding an expense today tells the server, so today’s nudge is skipped', async ({ page }) => {
+  const sent = await pushPhone(page);
+  await openApp(page);
+  await settings(page);
+  await page.click('[data-act=remindToggle]');
+  await expect(page.locator('#remindHour')).toBeVisible();
+  expect(sent.at(-1).body.loggedOn).toBeNull();
+  await page.click('.tabs [data-act=nav][data-v=home]');
+  await page.click('#fab');
+  await page.fill('#f-pay0', '3');
+  await pickCat(page, 'coffee');
+  await page.click('[data-act=fsave]');
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return (
+      d.getFullYear() +
+      '-' +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(d.getDate()).padStart(2, '0')
+    );
+  });
+  await expect.poll(() => sent.at(-1).body.loggedOn).toBe(today);
+});
+
+test('reminders aren’t offered when the server can’t send them', async ({ page }) => {
+  await pushPhone(page, { server: 'down' });
+  await openApp(page);
+  await settings(page);
+  await page.waitForTimeout(300);
+  await expect(page.locator('#remindSec')).toHaveCount(0);
+});
+
+test('on an iPhone in Safari, it explains the Home Screen step instead', async ({ page }) => {
+  await pushPhone(page, { iphone: true });
+  await openApp(page);
+  await settings(page);
+  await expect(page.locator('#remindSec')).toContainText('Add to Home Screen');
+  await expect(page.locator('[data-act=remindToggle]')).toHaveCount(0);
+});
+
+test('the reminder settings survive bad saved data', async ({ page }) => {
+  await pushPhone(page);
+  await openApp(page);
+  const s = await page.evaluate(() => {
+    const n = window.__qirsh.normalize({ tx: [], settings: { reminders: 'yes', reminderHour: 99 } });
+    return n.settings;
+  });
+  expect(s.reminders).toBe(false);
+  expect(s.reminderHour).toBe(20);
+});
+
+test('a push shows a friendly notification that opens a new expense', async ({ page, context }) => {
+  await pushPhone(page);
+  await openApp(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  const result = await sw.evaluate(async () => {
+    let got = null;
+    const orig = self.registration.showNotification.bind(self.registration);
+    self.registration.showNotification = (title, opts) => (
+      (got = { title, ...opts }), orig(title, opts).catch(() => {})
+    );
+    let waiting;
+    const ev = new Event('push');
+    ev.waitUntil = (p) => (waiting = p);
+    self.dispatchEvent(ev);
+    await waiting;
+    return got;
+  });
+  expect(result.title).toBe('Frata');
+  expect(result.body.length).toBeGreaterThan(10);
+  expect(result.data.url).toBe('./#add');
+  expect(result.tag).toBe('frata-reminder');
+});

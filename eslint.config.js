@@ -15,6 +15,10 @@ export default [
     languageOptions: { sourceType: 'module', globals: globals.browser },
   },
   {
+    files: ['worker/**/*.js'],
+    languageOptions: { sourceType: 'module', globals: globals.serviceworker },
+  },
+  {
     files: ['sw.js'],
     languageOptions: { sourceType: 'script', globals: globals.serviceworker },
   },

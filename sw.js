@@ -10,7 +10,7 @@
  * then offers to reload. Run `npm run stamp` after changing app files; tests/precache.spec.js
  * fails if BUILD is out of date or a file is missing from APP.
  */
-const BUILD = 'b526701bbe03';
+const BUILD = '748be8c70af6';
 const CACHE = 'qirsh-' + BUILD;
 const APP = [
   './',
@@ -41,6 +41,7 @@ const APP = [
   'js/money.js',
   'js/plus.js',
   'js/recurring.js',
+  'js/reminders.js',
   'js/shortcuts.js',
   'js/pwa.js',
   'js/report/monthly.js',
@@ -118,7 +119,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  // The server's own answers (/api/, for reminders) always come live from the network, never from the stored copy.
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   // Every page load is answered with the stored app page; everything else with its stored copy.
   // Only a file that is not stored (which should not happen) goes to the network.
   // The page is stored as './', not 'index.html': some hosts (Cloudflare) redirect index.html to the
@@ -129,5 +132,42 @@ self.addEventListener('fetch', (e) => {
       .open(CACHE)
       .then((c) => c.match(key))
       .then((hit) => hit || fetch(req)),
+  );
+});
+
+/* Daily reminder. The server's push carries no words (so nothing about anyone passes through the push
+   service); the wording is chosen here, and a day's notification replaces the last one instead of piling up. */
+const NUDGES = [
+  'Psst… has your wallet been up to anything today? 🐹',
+  'Tiny coins, big story. Add today’s spending? 🪙',
+  'That coffee deserves a place in the books ☕ Two taps, promise.',
+  'Knock knock! Any pennies to note down? 🐿️',
+  'Future you says thanks for logging today’s spending 💛',
+  'Frata misses you! Got any expenses to add? 🌱',
+  'A quick note now saves a mystery later 🔍 What did you spend today?',
+];
+
+self.addEventListener('push', (e) => {
+  const body = NUDGES[Math.floor(Math.random() * NUDGES.length)];
+  e.waitUntil(
+    self.registration.showNotification('Frata', {
+      body,
+      icon: 'icons/icon-192.png',
+      badge: 'icons/favicon.png',
+      tag: 'frata-reminder',
+      data: { url: './#add' },
+    }),
+  );
+});
+
+/* Tapping it opens a new expense, in the open app if there is one. */
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => {
+      const open = all.find((c) => c.url.startsWith(self.registration.scope));
+      return open ? open.navigate(url).then((c) => c && c.focus()) : self.clients.openWindow(url);
+    }),
   );
 });

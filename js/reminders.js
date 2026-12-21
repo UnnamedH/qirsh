@@ -1,0 +1,120 @@
+/* Daily "add your expenses" reminders: asks the phone for push permission and tells Frata's server when to nudge. */
+import { STANDALONE, IOS } from './pwa.js';
+import { isSampleTx } from './sample.js';
+import { state } from './state.js';
+import { ymd } from './util.js';
+
+const API = '/api/reminders';
+
+/** 'checking' | 'unsupported' | 'unavailable' | 'install' | 'blocked' | 'off' | 'on' | 'busy' */
+export let reminderStatus = 'checking';
+let started = false;
+
+function setStatus(s) {
+  reminderStatus = s;
+  window.dispatchEvent(new Event('qirsh:reminders'));
+}
+
+const capable = () =>
+  location.protocol !== 'file:' &&
+  'serviceWorker' in navigator &&
+  'PushManager' in window &&
+  'Notification' in window;
+
+/** True when an entry of the person's own is dated today, so there is nothing to nudge about. */
+export function loggedToday(s = state, today = ymd(new Date())) {
+  return s.tx.some((t) => t.date === today && !isSampleTx(t));
+}
+
+const subscription = () =>
+  navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).catch(() => null);
+
+/** Works out what Settings should offer. Runs once, when Settings is first drawn. */
+export async function checkReminders() {
+  if (started) return;
+  started = true;
+  // iPhone only allows push for an installed Home Screen app, so say so instead of hiding the switch.
+  if (IOS && !STANDALONE && 'serviceWorker' in navigator) return setStatus('install');
+  if (!capable()) return setStatus('unsupported');
+  try {
+    // A server that isn't set up (or no connection) means reminders can't be promised, so they aren't offered.
+    const res = await fetch(API + '/key', { cache: 'no-store' });
+    if (!res.ok) return setStatus('unavailable');
+  } catch (e) {
+    return setStatus('unavailable');
+  }
+  if (Notification.permission === 'denied') return setStatus('blocked');
+  setStatus((await subscription()) && state.settings.reminders ? 'on' : 'off');
+}
+
+/** @param {string} b64 */
+const keyBytes = (b64) =>
+  Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+const payload = (sub) => ({
+  endpoint: sub.endpoint,
+  hour: state.settings.reminderHour,
+  tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  loggedOn: loggedToday() ? ymd(new Date()) : null,
+});
+
+const put = (sub) =>
+  fetch(API, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload(sub)),
+  });
+
+/** Turns reminders on. Call it straight from a tap: the permission question needs one. @returns {Promise<string>} a message if it failed */
+export async function enableReminders() {
+  setStatus('busy');
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') {
+      setStatus(Notification.permission === 'denied' ? 'blocked' : 'off');
+      return 'Reminders need notifications allowed for Frata.';
+    }
+    const { key } = await (await fetch(API + '/key', { cache: 'no-store' })).json();
+    const reg = await navigator.serviceWorker.ready;
+    const sub =
+      (await reg.pushManager.getSubscription()) ||
+      (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
+    if (!(await put(sub)).ok) throw new Error('save failed');
+    state.settings.reminders = true;
+    setStatus('on');
+    return '';
+  } catch (e) {
+    setStatus('off');
+    return 'Couldn’t turn reminders on. Check your connection and try again.';
+  }
+}
+
+export async function disableReminders() {
+  const sub = await subscription();
+  state.settings.reminders = false;
+  setStatus('off');
+  if (!sub) return;
+  fetch(API, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  }).catch(() => {});
+  sub.unsubscribe().catch(() => {});
+}
+
+let timer = null;
+let lastSent = '';
+
+/** Tells the server the reminder hour or today's logging changed. Quiet when reminders are off or offline. */
+export function syncReminders() {
+  if (!state.settings.reminders || !capable()) return;
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    const sub = await subscription();
+    if (!sub) return;
+    const body = JSON.stringify(payload(sub));
+    if (body === lastSent) return;
+    try {
+      if ((await put(sub)).ok) lastSent = body;
+    } catch (e) {}
+  }, 1500);
+}
