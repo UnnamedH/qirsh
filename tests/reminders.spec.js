@@ -237,3 +237,32 @@ test('a late answer from the server doesn’t wipe what is being typed in Settin
   await expect(page.locator('#remindSec')).toBeVisible();
   await expect(page.locator('#rate')).toHaveValue('90');
 });
+
+test('importing an old backup keeps reminders on and moves them to its usual hour', async ({ page }) => {
+  const sent = await pushPhone(page);
+  await openApp(page);
+  await settings(page);
+  await page.click('[data-act=remindToggle]');
+  await expect(page.locator('[data-act=remindSmart]')).toBeVisible();
+  // A backup from before reminders existed: no reminder settings, but each entry says when it was added.
+  const tx = [1, 2, 3, 4, 5].map((back, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    d.setHours(12, 10, 0, 0);
+    return {
+      id: 'b' + i,
+      type: 'expense',
+      amount: 2,
+      currency: 'USD',
+      date: '2026-01-01',
+      createdAt: d.getTime(),
+    };
+  });
+  await page.click('[data-act=backupMode][data-v=in]');
+  await page.click('[data-act=importPaste]');
+  await page.fill('#importTxt', JSON.stringify({ tx, settings: { theme: 'system' } }));
+  await page.click('[data-act=importLoad]');
+  await page.click('[data-act=importConfirm]');
+  expect((await appState(page)).settings.reminders).toBe(true);
+  await expect.poll(() => sent.at(-1).body.hour).toBe(13);
+});

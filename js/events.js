@@ -1159,7 +1159,10 @@ async function moveAway() {
 /* Swaps in imported or moved data, with Undo to bring back what was there before. */
 function replaceData(next, message) {
   const prev = state;
-  setState(next);
+  // Reminders belong to this phone, not to the data: taking them from the file would switch them off in the
+  // app while the server went on sending, or claim they are on for a phone that never allowed them.
+  const { reminders, reminderSmart } = prev.settings;
+  setState({ ...next, settings: { ...next.settings, reminders, reminderSmart } });
   commit();
   toast(message, () => {
     setState(prev);
