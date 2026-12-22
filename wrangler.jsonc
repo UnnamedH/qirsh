@@ -14,5 +14,7 @@
   "triggers": { "crons": ["0 * * * *"] },
   // Add VAPID_PUBLIC here (from scripts/vapid-keys.mjs). Until it and the VAPID_PRIVATE_JWK secret exist,
   // /api/ answers 503 and the app simply doesn't offer reminders.
-  "vars": {},
+  "vars": {
+  "VAPID_PUBLIC" : "BOZ7yyYpEUWUWnviz0DMC6P9T-gzpIjZ3_ehCAJnCen7JEEvSRdWESt-mH-Oa3_ZZV7f090A1r4mg-iyY6-D-sg",
+  },
 }
