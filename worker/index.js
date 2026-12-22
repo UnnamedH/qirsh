@@ -40,8 +40,9 @@ export function cleanSubscription(body) {
 /** @param {Request} req @param {any} env */
 export async function handle(req, env) {
   const url = new URL(req.url);
-  if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE_JWK || !env.REMINDERS)
-    return json({ error: 'Reminders are not set up' }, 503);
+  // Names only, never values, so a half-finished setup can be diagnosed by opening /api/reminders/key.
+  const missing = ['VAPID_PUBLIC', 'VAPID_PRIVATE_JWK', 'REMINDERS'].filter((k) => !env[k]);
+  if (missing.length) return json({ error: 'Reminders are not set up', missing }, 503);
   if (url.pathname === '/api/reminders/key' && req.method === 'GET') return json({ key: env.VAPID_PUBLIC });
   if (url.pathname !== '/api/reminders') return json({ error: 'Not found' }, 404);
   if (req.method !== 'PUT' && req.method !== 'DELETE') return json({ error: 'Method not allowed' }, 405);

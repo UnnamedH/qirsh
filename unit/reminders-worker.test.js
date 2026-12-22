@@ -38,6 +38,7 @@ const SIX_PM_UTC = new Date('2026-12-21T18:00:00Z');
 test('refuses everything until the keys are set up', async () => {
   const res = await handle(new Request('https://frata.cc/api/reminders/key'), { REMINDERS: kv() });
   assert.equal(res.status, 503);
+  assert.deepEqual((await res.json()).missing, ['VAPID_PUBLIC', 'VAPID_PRIVATE_JWK']);
 });
 
 test('only real push services are accepted', () => {
