@@ -11,7 +11,7 @@ import { recAmount, recEvery, recName } from '../recurring.js';
 import { ICON } from '../icons.js';
 import { catName } from '../ledger.js';
 import { toInput } from '../money.js';
-import { reminderStatus } from '../reminders.js';
+import { reminderHour, reminderStatus } from '../reminders.js';
 import { rescuedData, state } from '../state.js';
 import { ACCENTS, DEFAULT_ACCENT } from '../theme.js';
 import { thousandsInput } from '../ui/amount.js';
@@ -152,7 +152,8 @@ export function renderSettings() {
     '</label></div>' +
     '</div></section>';
   // Accounts and categories are long lists, so each has its own page (setUi.page) behind a row here.
-  h += remindersSection();
+  // Its own wrapper: the answer about reminders arrives later, and must not redraw fields being used.
+  h += '<div id="remindWrap">' + remindersSection() + '</div>';
   h += settingsLinks();
   // Frata itself: Plus, feedback and support, together so they take one section, not three.
   h +=
@@ -198,7 +199,7 @@ export function renderSettings() {
     '</div></section>';
   h +=
     '<section class="sec"><h2>Privacy</h2><div class="card">' +
-    '<p class="note">Your data stays on this phone. Frata never sends it anywhere. Only if you turn on Reminders, the hour you pick, your time zone and the date of your last entry are shared; see Privacy &amp; terms.</p>' +
+    '<p class="note">Your data stays on this phone. Frata never sends it anywhere. Only if you turn on Reminders, the hour to send it, your time zone and the date of your last entry are shared; see Privacy &amp; terms.</p>' +
     '<div class="links"><button class="link" data-act="termsOpen">Privacy &amp; terms</button></div>' +
     '</div></section>';
   // Deleting everything sits last, out of the way of everyday settings.
@@ -454,7 +455,7 @@ function categoriesPage() {
 /* Daily push reminder. Hidden where the phone or the server can't do it; on iPhone it explains the Home Screen step. */
 const hourLabel = (n) => (n % 12 || 12) + (n < 12 ? ' am' : ' pm');
 
-function remindersSection() {
+export function remindersSection() {
   const st = reminderStatus;
   if (['checking', 'unsupported', 'unavailable'].includes(st)) return '';
   const on = st === 'on';
@@ -478,19 +479,9 @@ function remindersSection() {
       (on ? 'Turn off' : 'Turn on') +
       '</button></div>' +
       (on
-        ? '<div class="set-row"><label for="remindHour">At</label><select class="input" id="remindHour" style="flex:0 0 auto;width:auto">' +
-          Array.from(
-            { length: 24 },
-            (_, h) =>
-              '<option value="' +
-              h +
-              '"' +
-              (h === state.settings.reminderHour ? ' selected' : '') +
-              '>' +
-              hourLabel(h) +
-              '</option>',
-          ).join('') +
-          '</select></div>' +
+        ? '<p class="note">Comes at about ' +
+          hourLabel(reminderHour()) +
+          ', an hour after you usually add your entries. Frata learns this on your phone, and uses 8 pm until it has seen a few days of entries.</p>' +
           '<div class="set-row"><span>Mention usual spending</span><button class="btn sm" data-act="remindSmart" aria-pressed="' +
           state.settings.reminderSmart +
           '">' +

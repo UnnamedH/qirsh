@@ -169,7 +169,6 @@ test('a malformed backup imports without breaking the app', async ({ page }) => 
     entryStyle: 'paid',
     hide: false,
     reminders: false,
-    reminderHour: 20,
     reminderSmart: false,
     accountsOpen: null,
     homeFold: {},

@@ -1,7 +1,7 @@
 # Setting up the daily reminders
 
 Reminders are a Cloudflare Worker (`worker/`) that keeps each opted-in phone's push address in a KV store and, every
-hour, sends an empty push to phones whose chosen hour it is. The words of the nudge live in `sw.js`. Until the keys
+hour, sends an empty push to phones whose hour it is. The words of the nudge live in `sw.js`. Until the keys
 below exist, `/api/` answers 503 and the app doesn't show the Reminders section, so merging this early is safe.
 
 1. `node scripts/vapid-keys.mjs` prints a key pair.

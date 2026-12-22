@@ -8,7 +8,7 @@ README.md has the full feature list, privacy model and file layout; read it firs
 
 - Plain HTML, CSS and native ES modules. **No framework, no bundler, no build step.**
 - All data in `localStorage` (`qirsh.v1`). Nothing loaded from another site. The only network calls are the optional
-  reminders' (`js/reminders.js` → `/api/reminders`, served by `worker/`): push address, hour, time zone and the date of
+  reminders' (`js/reminders.js` → `/api/reminders`, served by `worker/`): push address, hour (learned on the phone), time zone and the date of
   the last entry, never amounts or notes. Keep it that way, and keep README and Privacy & terms in step.
 - **Animation is GSAP**, served by the app itself: `npm run vendor` copies its browser build to
   `js/vendor/gsap.min.js`, which `index.html` loads as a deferred classic script (as a module it throws).

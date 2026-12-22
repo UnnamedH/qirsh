@@ -1,5 +1,5 @@
 /* Daily "add your expenses" reminders: asks the phone for push permission and tells Frata's server when to nudge. */
-import { usualMissing } from './core/hints.js';
+import { usualHour, usualMissing } from './core/hints.js';
 import { STANDALONE, IOS } from './pwa.js';
 import { isSampleTx } from './sample.js';
 import { state } from './state.js';
@@ -52,9 +52,16 @@ export async function checkReminders() {
 const keyBytes = (b64) =>
   Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
+/** The hour the nudge comes at: learned on the phone from when entries are usually added, so only the hour leaves it. */
+export const reminderHour = () =>
+  usualHour(
+    state.tx.filter((t) => !isSampleTx(t)),
+    Date.now(),
+  );
+
 const payload = (sub) => ({
   endpoint: sub.endpoint,
-  hour: state.settings.reminderHour,
+  hour: reminderHour(),
   tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
   loggedOn: loggedToday() ? ymd(new Date()) : null,
 });

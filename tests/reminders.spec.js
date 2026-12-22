@@ -31,24 +31,22 @@ async function pushPhone(page, { server = 'ok', iphone = false } = {}) {
 
 const settings = (page) => page.click('.tabs [data-act=nav][data-v=settings]');
 
-test('turning reminders on and off, and choosing the hour', async ({ page }) => {
+test('turning reminders on and off, with the hour chosen by Frata', async ({ page }) => {
   const sent = await pushPhone(page);
   await openApp(page);
   await settings(page);
   await expect(page.locator('#remindSec')).toBeVisible();
   await page.click('[data-act=remindToggle]');
-  await expect(page.locator('#remindHour')).toBeVisible();
+  await expect(page.locator('[data-act=remindSmart]')).toBeVisible();
+  await expect(page.locator('#remindSec')).toContainText('about 8 pm');
+  await expect(page.locator('#remindHour')).toHaveCount(0); // there is no hour to pick
   expect((await appState(page)).settings.reminders).toBe(true);
   expect(sent.at(-1).method).toBe('PUT');
   expect(sent.at(-1).body).toMatchObject({ endpoint: 'https://fcm.googleapis.com/fcm/send/test', hour: 20 });
   expect(sent.at(-1).body.tz).toBeTruthy();
 
-  await page.selectOption('#remindHour', '9');
-  await expect.poll(() => sent.at(-1).body.hour).toBe(9);
-  expect((await appState(page)).settings.reminderHour).toBe(9);
-
   await page.click('[data-act=remindToggle]');
-  await expect(page.locator('#remindHour')).toHaveCount(0);
+  await expect(page.locator('[data-act=remindSmart]')).toHaveCount(0);
   expect((await appState(page)).settings.reminders).toBe(false);
   await expect.poll(() => sent.at(-1).method).toBe('DELETE');
 });
@@ -58,7 +56,7 @@ test('adding an expense today tells the server, so today’s nudge is skipped', 
   await openApp(page);
   await settings(page);
   await page.click('[data-act=remindToggle]');
-  await expect(page.locator('#remindHour')).toBeVisible();
+  await expect(page.locator('[data-act=remindSmart]')).toBeVisible();
   expect(sent.at(-1).body.loggedOn).toBeNull();
   await page.click('.tabs [data-act=nav][data-v=home]');
   await page.click('#fab');
@@ -98,11 +96,12 @@ test('the reminder settings survive bad saved data', async ({ page }) => {
   await pushPhone(page);
   await openApp(page);
   const s = await page.evaluate(() => {
-    const n = window.__qirsh.normalize({ tx: [], settings: { reminders: 'yes', reminderHour: 99 } });
+    const n = window.__qirsh.normalize({ tx: [], settings: { reminders: 'yes', reminderSmart: 1 } });
     return n.settings;
   });
   expect(s.reminders).toBe(false);
-  expect(s.reminderHour).toBe(20);
+  expect(s.reminderSmart).toBe(false);
+  expect(s).not.toHaveProperty('reminderHour');
 });
 
 test('a push shows a friendly notification that opens a new expense', async ({ page, context }) => {
@@ -195,4 +194,46 @@ test('smart reminders are opt in and name a usual expense that is still missing'
   await page.click('[data-act=remindSmart]'); // back off: the hint is removed and the push is generic again
   await expect.poll(hints).toBeNull();
   expect(await body()).not.toContain('Coffee');
+});
+
+test('the reminder hour follows when entries are usually added', async ({ page }) => {
+  const sent = await pushPhone(page);
+  const tx = [1, 2, 3, 4, 5].map((back, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - back);
+    d.setHours(12, 10, 0, 0);
+    return {
+      id: 'h' + i,
+      type: 'expense',
+      amount: 2,
+      currency: 'USD',
+      categoryId: 'coffee',
+      account: 'wallet',
+      note: '',
+      date: '2026-01-01',
+      rate: 89500,
+      createdAt: d.getTime(),
+    };
+  });
+  await openApp(page, { storage: { 'qirsh.v1': JSON.stringify({ tx }) } });
+  await settings(page);
+  await page.click('[data-act=remindToggle]');
+  await expect(page.locator('#remindSec')).toContainText('about 1 pm');
+  expect(sent.at(-1).body.hour).toBe(13);
+});
+
+test('a late answer from the server doesn’t wipe what is being typed in Settings', async ({ page }) => {
+  await pushPhone(page);
+  let answer;
+  const held = new Promise((r) => (answer = r));
+  await page.route('**/api/reminders/key', async (route) => {
+    await held;
+    await route.fulfill({ json: { key: 'BAUQ' + 'A'.repeat(83) } });
+  });
+  await openApp(page);
+  await settings(page);
+  await page.locator('#rate').fill('90');
+  answer();
+  await expect(page.locator('#remindSec')).toBeVisible();
+  await expect(page.locator('#rate')).toHaveValue('90');
 });

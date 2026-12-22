@@ -26,7 +26,7 @@ export const termsSheet = () =>
     'Your data isn’t encrypted on the phone. Clearing the browser’s data or removing the app deletes it, so keep a backup (Settings → Backup). Backup files are yours: they go wherever you save or send them.',
   ]) +
   sec('Reminders (optional)', [
-    'If you turn on Settings → Reminders, Frata’s server keeps your phone’s push address (made by your browser), the hour you chose, your time zone, and the date you last added an entry, only so it can send a nudge at the right time and skip it on days you’ve added something. No amounts, notes, categories or names are ever sent. “Mention usual spending” is worked out on your phone from your own entries and never sent. Turn reminders off and what the server holds is deleted.',
+    'If you turn on Settings → Reminders, Frata’s server keeps your phone’s push address (made by your browser), the hour to send it (Frata works that out on your phone from when you usually add entries, and only the hour is sent), your time zone, and the date you last added an entry, only so it can send a nudge at the right time and skip it on days you’ve added something. No amounts, notes, categories or names are ever sent. “Mention usual spending” is worked out on your phone from your own entries and never sent. Turn reminders off and what the server holds is deleted.',
   ]) +
   sec('The website', [
     'frata.cc is hosted by Cloudflare. Like any website host, it sees the basic details of each visit that browsers send, such as the IP address and the type of browser, to deliver the app and protect it from abuse. Frata adds no analytics, adverts or tracking of its own.',

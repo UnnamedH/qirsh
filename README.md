@@ -35,7 +35,7 @@ Animations use [GSAP](https://gsap.com), copied into `js/vendor/` so it's served
 
 ## Privacy
 
-- **All data stays on the phone**, in the browser's `localStorage`. There is no account, no analytics and no tracking. Nothing the user enters is ever sent anywhere, so neither the developer nor GitHub can see it. The one exception is the optional daily reminder (Settings → Reminders): only if turned on, `worker/` keeps the phone's push address, the chosen hour, the time zone and the date of the last entry (no amounts or notes), and removes them when it is turned off.
+- **All data stays on the phone**, in the browser's `localStorage`. There is no account, no analytics and no tracking. Nothing the user enters is ever sent anywhere, so neither the developer nor GitHub can see it. The one exception is the optional daily reminder (Settings → Reminders): only if turned on, `worker/` keeps the phone's push address, the hour to send it (worked out on the phone from when entries are usually added), the time zone and the date of the last entry (no amounts or notes), and removes them when it is turned off.
 - **The app loads nothing from other websites.** Fonts are in `fonts/`, and a Content Security Policy in `index.html` makes the browser block scripts, fonts and requests to any other site. `tests/privacy.spec.js` checks both.
 - **Data isn't encrypted on the device.** Anyone who can unlock the phone and open the app can see it. Clearing the browser's data or removing the app deletes it, which is what backups are for.
 - **The code is what users trust.** Cloudflare and GitHub Pages serve whatever is on `main`, so keep two-factor authentication on for the GitHub account and protect `main` so changes go through pull requests.
