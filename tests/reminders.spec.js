@@ -278,3 +278,46 @@ test('a test reminder can be sent straight away once reminders are on', async ({
   expect(sent.at(-1).url).toContain('/api/reminders/test');
   expect(sent.at(-1).body).toEqual({ endpoint: 'https://fcm.googleapis.com/fcm/send/test' });
 });
+
+test('the usual spending is still named on a day the app isn’t opened', async ({ page, context }) => {
+  await pushPhone(page);
+  await openApp(page, { storage: { 'qirsh.v1': coffeeHabit() } });
+  await settings(page);
+  await page.click('[data-act=remindToggle]');
+  await page.click('[data-act=remindSmart]');
+  const hint = () =>
+    page.evaluate(async () => {
+      const hit = await (await caches.open('frata-hints')).match('hints');
+      return hit ? hit.json() : null;
+    });
+  await expect.poll(async () => (await hint())?.usual.map((i) => i.name)).toEqual(['Coffee']);
+  // As it would be found the next day: written yesterday, after coffee had been added that day.
+  await page.evaluate(async () => {
+    const c = await caches.open('frata-hints');
+    const h = await (await c.match('hints')).json();
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    h.day =
+      d.getFullYear() +
+      '-' +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(d.getDate()).padStart(2, '0');
+    h.items = [];
+    await c.put('hints', new Response(JSON.stringify(h)));
+  });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const sw = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+  const body = await sw.evaluate(async () => {
+    let got = null;
+    const orig = self.registration.showNotification.bind(self.registration);
+    self.registration.showNotification = (t, o) => ((got = o.body), orig(t, o).catch(() => {}));
+    let waiting;
+    const ev = new Event('push');
+    ev.waitUntil = (p) => (waiting = p);
+    self.dispatchEvent(ev);
+    await waiting;
+    return got;
+  });
+  expect(body).toContain('Coffee');
+});

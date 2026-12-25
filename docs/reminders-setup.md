@@ -14,4 +14,11 @@ The cron is `0 * * * *` (hourly). A push is skipped when the phone said it added
 Cloudflare runs the cron only on the deployed (live) version, never on a branch preview. To check delivery, on a
 preview or live, use Settings → Reminders → **Send a test**, which pushes to that phone straight away.
 
+## A test copy with a real timer
+
+`node scripts/deploy-test.mjs` (after `npx wrangler login`) deploys `wrangler.test.jsonc` as a separate Worker,
+`frata-reminder-test`, with its own storage, keys and hourly cron, so a scheduled reminder really fires without
+touching frata.cc. It prints the address to open on the phone. When finished, remove it with
+`npx wrangler delete -c wrangler.test.jsonc`.
+
 iPhone only receives push when Frata is on the Home Screen.

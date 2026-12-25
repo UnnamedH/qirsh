@@ -10,7 +10,7 @@
  * then offers to reload. Run `npm run stamp` after changing app files; tests/precache.spec.js
  * fails if BUILD is out of date or a file is missing from APP.
  */
-const BUILD = '232210dc7d8e';
+const BUILD = 'a26ff9dda0b5';
 const CACHE = 'qirsh-' + BUILD;
 const APP = [
   './',
@@ -162,14 +162,17 @@ async function reminderText() {
     const hit = await (await caches.open('frata-hints')).match('hints');
     const h = hit && (await hit.json());
     const d = new Date();
-    const today =
-      d.getFullYear() +
+    const ymd = (x) =>
+      x.getFullYear() +
       '-' +
-      String(d.getMonth() + 1).padStart(2, '0') +
+      String(x.getMonth() + 1).padStart(2, '0') +
       '-' +
-      String(d.getDate()).padStart(2, '0');
-    if (h && h.day === today && h.items.length) {
-      const names = h.items.map((i) => (i.icon ? i.icon + ' ' : '') + i.name);
+      String(x.getDate()).padStart(2, '0');
+    // A hint from an earlier day of the past week: the app hasn't been opened since, so nothing is in yet.
+    const weekAgo = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7));
+    const items = !h ? [] : h.day === ymd(d) ? h.items : h.day >= weekAgo && h.day < ymd(d) ? h.usual : [];
+    if (items && items.length) {
+      const names = items.map((i) => (i.icon ? i.icon + ' ' : '') + i.name);
       return SMART[Math.floor(Math.random() * SMART.length)](names.join(' or '));
     }
   } catch (e) {}

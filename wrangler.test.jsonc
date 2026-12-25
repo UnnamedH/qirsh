@@ -1,0 +1,15 @@
+// A throwaway copy of frata.cc for trying the daily reminder for real: Cloudflare runs the hourly timer only on
+// a deployed Worker, never on a branch preview. It has its own address, storage and keys, so nothing on
+// frata.cc is touched. Deploy it with `node scripts/deploy-test.mjs`; see docs/reminders-setup.md.
+{
+  "name": "frata-reminder-test",
+  "compatibility_date": "2026-11-10",
+  "main": "worker/index.js",
+  "workers_dev": true,
+  "assets": {
+    "directory": ".",
+    "run_worker_first": ["/api/*"],
+  },
+  "kv_namespaces": [{ "binding": "REMINDERS" }],
+  "triggers": { "crons": ["0 * * * *"] },
+}

@@ -3,7 +3,7 @@ import { usualHour, usualMissing } from './core/hints.js';
 import { STANDALONE, IOS } from './pwa.js';
 import { isSampleTx } from './sample.js';
 import { state } from './state.js';
-import { ymd } from './util.js';
+import { addDays, ymd } from './util.js';
 
 const API = '/api/reminders';
 
@@ -144,9 +144,16 @@ export async function writeHints() {
     if (!(state.settings.reminders && state.settings.reminderSmart))
       return void ((await caches.has(HINTS_CACHE)) && (await caches.delete(HINTS_CACHE)));
     const c = await caches.open(HINTS_CACHE);
-    const today = ymd(new Date());
+    const now = new Date();
+    const today = ymd(now);
     const own = { tx: state.tx.filter((t) => !isSampleTx(t)), categories: state.categories };
-    await c.put('hints', new Response(JSON.stringify({ day: today, items: usualMissing(own, today) })));
+    // `items` is what is still missing today; `usual` is for a later day on which the app isn't opened, when
+    // nothing can have been added yet, so everything usual is missing.
+    const usual = usualMissing(own, ymd(addDays(now, 1)));
+    await c.put(
+      'hints',
+      new Response(JSON.stringify({ day: today, items: usualMissing(own, today), usual })),
+    );
   } catch (e) {}
 }
 
