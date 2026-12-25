@@ -11,4 +11,7 @@ below exist, `/api/` answers 503 and the app doesn't show the Reminders section,
    Cloudflare build is older, create a namespace in the dashboard and add its `id` to `kv_namespaces`).
 
 The cron is `0 * * * *` (hourly). A push is skipped when the phone said it added an entry today or was already nudged today.
+Cloudflare runs the cron only on the deployed (live) version, never on a branch preview. To check delivery, on a
+preview or live, use Settings → Reminders → **Send a test**, which pushes to that phone straight away.
+
 iPhone only receives push when Frata is on the Home Screen.

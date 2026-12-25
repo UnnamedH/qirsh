@@ -26,7 +26,7 @@ import {
 import { balances, budgetCats, catName, catOf } from './ledger.js';
 import { fmt, other, parseAmt, parseInput, toInput } from './money.js';
 import { dismissSafariTip } from './pwa.js';
-import { disableReminders, enableReminders } from './reminders.js';
+import { disableReminders, enableReminders, testReminder } from './reminders.js';
 import { remindersSection } from './views/settings.js';
 import {
   adjustForm,
@@ -856,6 +856,9 @@ function onAct(el) {
     case 'remindSmart':
       state.settings.reminderSmart = !state.settings.reminderSmart;
       commit();
+      break;
+    case 'remindTest':
+      testReminder().then((msg) => toast(msg));
       break;
     case 'setTheme':
       state.settings.theme = v;

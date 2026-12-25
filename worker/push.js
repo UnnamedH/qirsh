@@ -72,7 +72,8 @@ export async function sendPush(endpoint, vapid, fetchFn = fetch) {
     headers: {
       Authorization: await vapidHeader(endpoint, vapid),
       TTL: String(6 * 3600), // a reminder that is hours late is worse than none
-      Urgency: 'low',
+      // 'low' is only delivered to a phone on power or Wi-Fi, so one out and about would get nothing.
+      Urgency: 'normal',
     },
   });
   return res.status;

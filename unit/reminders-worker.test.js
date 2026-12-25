@@ -106,3 +106,43 @@ test('a changed hour keeps today’s "already sent" mark', async () => {
   await put(e, { endpoint: EP, hour: 20, tz: 'Asia/Beirut', loggedOn: null });
   assert.deepEqual(await runReminders(e, SIX_PM_UTC, async () => ({ status: 201 })), { sent: 0 });
 });
+
+const test_ = (e, now, push, endpoint = EP) =>
+  handle(
+    new Request('https://frata.cc/api/reminders/test', {
+      method: 'POST',
+      body: JSON.stringify({ endpoint }),
+    }),
+    e,
+    now,
+    push,
+  );
+
+test('a test reminder goes to that phone at once, at most once a minute', async () => {
+  const e = env();
+  assert.equal((await test_(e, 1000, async () => ({ status: 201 }))).status, 404); // not signed up
+  await put(e, { endpoint: EP, hour: 3, tz: 'Asia/Beirut' });
+  const calls = [];
+  const push = async (url, init) => (calls.push(init.headers), { status: 201 });
+  assert.deepEqual(await (await test_(e, 100000, push)).json(), { ok: true, status: 201 });
+  assert.equal((await test_(e, 130000, push)).status, 429);
+  await put(e, { endpoint: EP, hour: 3, tz: 'Asia/Beirut' }); // saving again doesn't reset the minute
+  assert.equal((await test_(e, 130000, push)).status, 429);
+  assert.equal(calls.length, 1);
+  // 'low' urgency is held back from a phone that is on battery and mobile data.
+  assert.equal(calls[0].Urgency, 'normal');
+});
+
+test('a test reminder passes on why the push service refused it', async () => {
+  const e = env();
+  await put(e, { endpoint: EP, hour: 3, tz: 'Asia/Beirut' });
+  assert.deepEqual(await (await test_(e, 100000, async () => ({ status: 403 }))).json(), {
+    ok: false,
+    status: 403,
+  });
+  e.VAPID_PRIVATE_JWK = 'not a key';
+  assert.deepEqual(await (await test_(e, 200000, async () => ({ status: 201 }))).json(), {
+    ok: false,
+    status: 0,
+  });
+});

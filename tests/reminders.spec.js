@@ -23,8 +23,8 @@ async function pushPhone(page, { server = 'ok', iphone = false } = {}) {
     const r = route.request();
     if (server !== 'ok') return route.fulfill({ status: 503, body: '{}' });
     if (r.method() === 'GET') return route.fulfill({ json: { key: 'BAUQ' + 'A'.repeat(83) } });
-    sent.push({ method: r.method(), body: r.postDataJSON() });
-    return route.fulfill({ json: { ok: true } });
+    sent.push({ method: r.method(), url: r.url(), body: r.postDataJSON() });
+    return route.fulfill({ json: { ok: true, status: 201 } });
   });
   return sent;
 }
@@ -265,4 +265,16 @@ test('importing an old backup keeps reminders on and moves them to its usual hou
   await page.click('[data-act=importConfirm]');
   expect((await appState(page)).settings.reminders).toBe(true);
   await expect.poll(() => sent.at(-1).body.hour).toBe(13);
+});
+
+test('a test reminder can be sent straight away once reminders are on', async ({ page }) => {
+  const sent = await pushPhone(page);
+  await openApp(page);
+  await settings(page);
+  await page.click('[data-act=remindToggle]');
+  await page.click('[data-act=remindTest]');
+  await expect(page.locator('#toast')).toContainText('Test sent');
+  expect(sent.at(-1).method).toBe('POST');
+  expect(sent.at(-1).url).toContain('/api/reminders/test');
+  expect(sent.at(-1).body).toEqual({ endpoint: 'https://fcm.googleapis.com/fcm/send/test' });
 });

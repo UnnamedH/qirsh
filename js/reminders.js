@@ -110,6 +110,26 @@ export async function disableReminders() {
   sub.unsubscribe().catch(() => {});
 }
 
+/** Asks the server to push to this phone now. @returns {Promise<string>} what happened, for a toast */
+export async function testReminder() {
+  try {
+    const sub = await subscription();
+    // Saved again first, in case the server has lost this phone.
+    if (!sub || !(await put(sub)).ok) return 'Couldn’t reach the server. Turn reminders off and on again.';
+    const res = await fetch(API + '/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    });
+    if (res.status === 429) return 'Wait a minute before sending another test.';
+    const r = await res.json();
+    if (r.ok) return 'Test sent. It should pop up in a few seconds.';
+    return 'The test couldn’t be sent (error ' + (r.status ?? res.status) + ').';
+  } catch (e) {
+    return 'Couldn’t send a test. Check your connection and try again.';
+  }
+}
+
 let timer = null;
 let lastSent = '';
 

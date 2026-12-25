@@ -486,7 +486,8 @@ export function remindersSection() {
           state.settings.reminderSmart +
           '">' +
           (state.settings.reminderSmart ? 'On' : 'Off') +
-          '</button></div><p class="note">Nudges like “You usually add ☕ Coffee around now”, for things you often spend on and haven’t added today. Worked out on your phone and never sent anywhere.</p>'
+          '</button></div><p class="note">Nudges like “You usually add ☕ Coffee around now”, for things you often spend on and haven’t added today. Worked out on your phone and never sent anywhere.</p>' +
+          '<div class="set-row"><span>Check it works</span><button class="btn sm" data-act="remindTest">Send a test</button></div>'
         : '');
   return (
     '<section class="sec" id="remindSec"><h2>Reminders</h2><div class="card">' + body + '</div></section>'
