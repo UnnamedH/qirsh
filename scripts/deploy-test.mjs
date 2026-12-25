@@ -35,8 +35,9 @@ console.log(
 );
 let status = 1;
 try {
-  // One command string through the shell, so `npx` is found on Windows too.
-  const command = `npx --loglevel=http --yes wrangler@4 deploy -c wrangler.test.jsonc --var VAPID_PUBLIC:${keys.publicKey} --secrets-file "${secrets}"`;
+  // One command string through the shell, so `npx` is found on Windows too. --prefer-online: an old cached
+  // package list makes npm report that the newest Wrangler doesn't exist (ETARGET).
+  const command = `npx --prefer-online --loglevel=http --yes wrangler@4 deploy -c wrangler.test.jsonc --var VAPID_PUBLIC:${keys.publicKey} --secrets-file "${secrets}"`;
   status = spawnSync(command, { shell: true, stdio: 'inherit' }).status ?? 1;
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
