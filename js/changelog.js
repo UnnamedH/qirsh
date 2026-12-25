@@ -4,6 +4,13 @@ import { KEY } from './state.js';
 /* Newest first. Each release adds an entry here with the next v, then runs `npm run stamp` for sw.js. */
 export const CHANGELOG = [
   {
+    v: 30,
+    date: '2026-12-21',
+    items: [
+      'Optional daily reminders: in Settings → Reminders, turn on a friendly nudge to add what you spent. Frata picks the time from when you usually add entries. It stays quiet on days you’ve already added something, and can optionally mention things you usually spend on that you haven’t added yet. On iPhone, add Frata to the Home Screen first.',
+    ],
+  },
+  {
     v: 29,
     date: '2026-12-11',
     items: [

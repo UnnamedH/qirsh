@@ -26,6 +26,8 @@ import {
 import { balances, budgetCats, catName, catOf } from './ledger.js';
 import { fmt, other, parseAmt, parseInput, toInput } from './money.js';
 import { dismissSafariTip } from './pwa.js';
+import { disableReminders, enableReminders, testReminder } from './reminders.js';
+import { remindersSection } from './views/settings.js';
 import {
   adjustForm,
   adjustView,
@@ -840,6 +842,24 @@ function onAct(el) {
       state.settings.entryStyle = v;
       commit();
       break;
+    case 'remindToggle':
+      if (state.settings.reminders) {
+        disableReminders().then(() => commit());
+      } else {
+        // The permission question has to start from this tap, so it is asked before anything else.
+        enableReminders().then((msg) => {
+          if (msg) toast(msg);
+          commit();
+        });
+      }
+      break;
+    case 'remindSmart':
+      state.settings.reminderSmart = !state.settings.reminderSmart;
+      commit();
+      break;
+    case 'remindTest':
+      testReminder().then((msg) => toast(msg));
+      break;
     case 'setTheme':
       state.settings.theme = v;
       commit();
@@ -1142,7 +1162,10 @@ async function moveAway() {
 /* Swaps in imported or moved data, with Undo to bring back what was there before. */
 function replaceData(next, message) {
   const prev = state;
-  setState(next);
+  // Reminders belong to this phone, not to the data: taking them from the file would switch them off in the
+  // app while the server went on sending, or claim they are on for a phone that never allowed them.
+  const { reminders, reminderSmart } = prev.settings;
+  setState({ ...next, settings: { ...next.settings, reminders, reminderSmart } });
   commit();
   toast(message, () => {
     setState(prev);
@@ -1350,6 +1373,10 @@ if (window.matchMedia) {
 
 /* A new version finished downloading in the background (see js/pwa.js). */
 window.addEventListener('qirsh:update-ready', () => render());
+window.addEventListener('qirsh:reminders', () => {
+  const el = document.getElementById('remindWrap');
+  if (el) el.innerHTML = remindersSection();
+});
 window.addEventListener('hashchange', checkMove);
 
 /* Swipes: drag a sheet down to close it, swipe sideways between tabs (js/ui/swipe.js). The move

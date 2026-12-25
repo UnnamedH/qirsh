@@ -11,6 +11,7 @@ import { recAmount, recEvery, recName } from '../recurring.js';
 import { ICON } from '../icons.js';
 import { catName } from '../ledger.js';
 import { toInput } from '../money.js';
+import { reminderHour, reminderStatus } from '../reminders.js';
 import { rescuedData, state } from '../state.js';
 import { ACCENTS, DEFAULT_ACCENT } from '../theme.js';
 import { thousandsInput } from '../ui/amount.js';
@@ -151,6 +152,8 @@ export function renderSettings() {
     '</label></div>' +
     '</div></section>';
   // Accounts and categories are long lists, so each has its own page (setUi.page) behind a row here.
+  // Its own wrapper: the answer about reminders arrives later, and must not redraw fields being used.
+  h += '<div id="remindWrap">' + remindersSection() + '</div>';
   h += settingsLinks();
   // Frata itself: Plus, feedback and support, together so they take one section, not three.
   h +=
@@ -196,7 +199,7 @@ export function renderSettings() {
     '</div></section>';
   h +=
     '<section class="sec"><h2>Privacy</h2><div class="card">' +
-    '<p class="note">Your data stays on this phone. Frata never sends it anywhere.</p>' +
+    '<p class="note">Your data stays on this phone. Frata never sends it anywhere. Only if you turn on Reminders, the hour to send it, your time zone and the date of your last entry are shared; see Privacy &amp; terms.</p>' +
     '<div class="links"><button class="link" data-act="termsOpen">Privacy &amp; terms</button></div>' +
     '</div></section>';
   // Deleting everything sits last, out of the way of everyday settings.
@@ -449,6 +452,48 @@ function categoriesPage() {
 }
 
 /* The rows that open Accounts and Categories, each with a short summary of what's inside. */
+/* Daily push reminder. Hidden where the phone or the server can't do it; on iPhone it explains the Home Screen step. */
+const hourLabel = (n) => (n % 12 || 12) + (n < 12 ? ' am' : ' pm');
+
+export function remindersSection() {
+  const st = reminderStatus;
+  if (['checking', 'unsupported', 'unavailable'].includes(st)) return '';
+  const on = st === 'on';
+  let body;
+  if (st === 'install')
+    body =
+      '<p class="note">iPhone only sends reminders to apps on the Home Screen. Tap Share, then Add to Home Screen, and open Frata from there.</p>';
+  else if (st === 'blocked')
+    body =
+      '<p class="note">Notifications are blocked for Frata. Allow them in your phone’s settings, then come back here.</p>';
+  else
+    body =
+      '<p class="note">A friendly nudge once a day to add what you spent. It stays quiet on days you’ve already added something.</p>' +
+      '<div class="set-row"><span>Remind me</span><button class="btn sm' +
+      (on ? '' : ' primary') +
+      '" data-act="remindToggle" aria-pressed="' +
+      on +
+      '"' +
+      (st === 'busy' ? ' disabled' : '') +
+      '>' +
+      (on ? 'Turn off' : 'Turn on') +
+      '</button></div>' +
+      (on
+        ? '<p class="note">Comes at about ' +
+          hourLabel(reminderHour()) +
+          ', an hour after you usually add your entries. Frata learns this on your phone, and uses 8 pm until it has seen a few days of entries.</p>' +
+          '<div class="set-row"><span>Mention usual spending</span><button class="btn sm" data-act="remindSmart" aria-pressed="' +
+          state.settings.reminderSmart +
+          '">' +
+          (state.settings.reminderSmart ? 'On' : 'Off') +
+          '</button></div><p class="note">Nudges like “You usually add ☕ Coffee around now”, for things you often spend on and haven’t added today. Worked out on your phone and never sent anywhere.</p>' +
+          '<div class="set-row"><span>Check it works</span><button class="btn sm" data-act="remindTest">Send a test</button></div>'
+        : '');
+  return (
+    '<section class="sec" id="remindSec"><h2>Reminders</h2><div class="card">' + body + '</div></section>'
+  );
+}
+
 function settingsLinks() {
   const accs = accounts();
   const n = (type) => state.categories.filter((c) => c.type === type).length;

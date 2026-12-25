@@ -1,9 +1,20 @@
-// Cloudflare settings for frata.cc. The app is static files served as they are, with no build step and
-// no Worker code. Which files are published is set in .assetsignore.
+// Cloudflare settings for frata.cc. The app is static files served as they are, with no build step. Which
+// files are published is set in .assetsignore. The only code is the reminder Worker in worker/, which runs
+// first for /api/ and on an hourly timer; see docs/reminders-setup.md for the one-time key setup.
 {
   "name": "frata",
   "compatibility_date": "2026-11-10",
+  "main": "worker/index.js",
   "assets": {
     "directory": ".",
+    "run_worker_first": ["/api/*"],
+  },
+  // Where each opted-in phone's push address lives. Cloudflare creates it on the first deploy.
+  "kv_namespaces": [{ "binding": "REMINDERS" }],
+  "triggers": { "crons": ["0 * * * *"] },
+  // Add VAPID_PUBLIC here (from scripts/vapid-keys.mjs). Until it and the VAPID_PRIVATE_JWK secret exist,
+  // /api/ answers 503 and the app simply doesn't offer reminders.
+  "vars": {
+    "VAPID_PUBLIC": "BOZ7yyYpEUWUWnviz0DMC6P9T-gzpIjZ3_ehCAJnCen7JEEvSRdWESt-mH-Oa3_ZZV7f090A1r4mg-iyY6-D-sg",
   },
 }

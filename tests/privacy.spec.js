@@ -130,3 +130,12 @@ test('Settings ends with Backup, Privacy, then Reset, and links to the source', 
     'https://github.com/UnnamedH/qirsh',
   );
 });
+
+test('Privacy & terms owns up to the optional reminders', async ({ page }) => {
+  await openApp(page);
+  await page.click('.tabs [data-act=nav][data-v=settings]');
+  await page.click('[data-act=termsOpen]');
+  const terms = page.locator('#sheet');
+  await expect(terms).toContainText('apart from the optional reminders');
+  await expect(terms).toContainText('No amounts, notes, categories or names are ever sent');
+});

@@ -4,6 +4,7 @@ import { feedbackTipDue } from '../feedback.js';
 import { moveDue } from '../handoff.js';
 import { IOS, updateReady } from '../pwa.js';
 import { isSampleTx } from '../sample.js';
+import { checkReminders, syncReminders } from '../reminders.js';
 import { rescuedData, save, saveConflict, saveFailed, state } from '../state.js';
 import { applyTheme } from '../theme.js';
 import { fitAllThousands } from './amount.js';
@@ -39,6 +40,8 @@ export function render() {
         (wide(389) ? month : month.slice(0, 3))
       : { history: 'History', budgets: 'Budgets', settings: 'Settings' }[view];
   drawView(view);
+  // Asked from here, not while a swipe draws the next tab, because answering redraws the page.
+  if (view === 'settings') checkReminders();
   updateNotesList();
 }
 
@@ -146,6 +149,7 @@ function leaveAlert() {
 export function commit() {
   save();
   render();
+  syncReminders();
 }
 
 /* Autocomplete suggestions for the Note and "Who will pay you back?" fields. */
