@@ -27,10 +27,16 @@ else {
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frata-test-'));
 const secrets = path.join(dir, 'secrets.json');
 fs.writeFileSync(secrets, JSON.stringify({ VAPID_PRIVATE_JWK: JSON.stringify(keys.privateJwk) }));
+// Without this, Ctrl+C would end the script before the secrets file below is removed.
+process.on('SIGINT', () => {});
+console.log(
+  'Getting Cloudflare’s tool, Wrangler. The first time it is a download of about 250 MB and can take several minutes.\n' +
+    'A sign-in page opens in your browser if this computer isn’t signed in to Cloudflare yet.',
+);
 let status = 1;
 try {
   // One command string through the shell, so `npx` is found on Windows too.
-  const command = `npx --yes wrangler@4 deploy -c wrangler.test.jsonc --var VAPID_PUBLIC:${keys.publicKey} --secrets-file "${secrets}"`;
+  const command = `npx --loglevel=http --yes wrangler@4 deploy -c wrangler.test.jsonc --var VAPID_PUBLIC:${keys.publicKey} --secrets-file "${secrets}"`;
   status = spawnSync(command, { shell: true, stdio: 'inherit' }).status ?? 1;
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
