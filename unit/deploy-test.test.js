@@ -57,7 +57,10 @@ test(
         env: { ...process.env, PATH: dir + path.delimiter + process.env.PATH, TMPDIR: dir },
       });
       const sent = fs.readFileSync(args, 'utf8').split(' ');
-      const own = sent.slice(0, sent.indexOf('wrangler@4'));
+      const tool = sent.findIndex((a) => a.startsWith('wrangler@'));
+      // An exact version, not the newest: a computer with an older package list can't install that one.
+      assert.equal(sent[tool], 'wrangler@4.176.2');
+      const own = sent.slice(0, tool);
       assert.ok(own.includes('--yes'));
       assert.ok(own.includes('--prefer-online'));
     } finally {
